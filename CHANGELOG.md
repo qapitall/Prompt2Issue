@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-07
+
 ### Added
 - Sort menu next to the search box: order every column by priority, newest
   first or oldest first (by creation time), or keep the manual order. Sorting
@@ -196,7 +198,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   editing, and AI card generation from plain-language plans via the Claude
   Code CLI.
 
-[Unreleased]: https://github.com/qapitall/Prompt2Issue/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/qapitall/Prompt2Issue/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/qapitall/Prompt2Issue/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/qapitall/Prompt2Issue/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/qapitall/Prompt2Issue/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/qapitall/Prompt2Issue/compare/v1.3.0...v1.4.0
