@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Published on npm: `npx prompt2issue` starts the board and
+  `npx prompt2issue mcp --install` registers the MCP server, no clone needed.
+  `prompt2issue --help` lists the commands.
+- `--port` option, which works in every shell (`PORT=` still works).
+
+### Changed
+- The board is saved in `~/.prompt2issue` by default, so package updates
+  never touch it. A clone that already keeps its board in `data/` goes on
+  using it, and `P2I_DATA_DIR` still overrides both.
+- A port that is already in use (5173 is also Vite's default) now gives a
+  short message with the fix instead of a stack trace.
+- Registered from npx, the MCP server starts through `npx prompt2issue mcp`
+  (via `cmd /c` on Windows) rather than a cache path that can disappear.
+
 ## [1.7.0] - 2026-12-07
 
 ### Added

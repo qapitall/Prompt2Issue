@@ -1,9 +1,20 @@
 {
   "name": "prompt2issue",
   "version": "1.7.0",
-  "description": "A simple local kanban board for daily tasks, with AI that turns plain-language plans into cards using your Claude Code subscription (no API cost).",
+  "description": "A local kanban board that your Claude Code sessions can open and close issues on, with AI that turns plain-language plans into cards using your Claude Code subscription (no API cost).",
   "type": "module",
   "main": "server.js",
+  "bin": {
+    "prompt2issue": "cli.js"
+  },
+  "files": [
+    "cli.js",
+    "server.js",
+    "mcp.js",
+    "lib/",
+    "public/",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "start": "node server.js"
   },
@@ -12,8 +23,12 @@
     "todo",
     "claude",
     "claude-code",
+    "mcp",
+    "mcp-server",
     "ai",
-    "productivity"
+    "local-first",
+    "productivity",
+    "task-management"
   ],
   "author": "Sercan Cengiz",
   "license": "MIT",
@@ -27,5 +42,6 @@
   "homepage": "https://github.com/qapitall/Prompt2Issue#readme",
   "bugs": {
     "url": "https://github.com/qapitall/Prompt2Issue/issues"
-  }
+  },
+  "mcpName": "io.github.qapitall/prompt2issue"
 }

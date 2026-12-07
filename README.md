@@ -1,6 +1,7 @@
 # <img src="public/favicon.svg" width="28" alt="" align="top" /> Prompt2Issue
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![npm](https://img.shields.io/npm/v/prompt2issue.svg)](https://www.npmjs.com/package/prompt2issue)
 [![Node.js 18+](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
 
@@ -25,8 +26,8 @@ cards by hand. Each day's plan is saved so you can look back.
   you're already logged into.
 - **Local and private.** It runs on `localhost`, and every day is a plain JSON
   file on your own disk.
-- **Nothing to install.** No npm dependencies, no build step — just
-  `node server.js`.
+- **Nothing to set up.** No dependencies, no build step — just
+  `npx prompt2issue`.
 - **Made for daily use.** Unfinished work rolls over to the next day, AI can
   suggest what to focus on, and every past day stays searchable.
 - **Organized by project.** Filter, group, tag and hide projects, rename or
@@ -74,18 +75,25 @@ No npm dependencies are required.
 ## Install & run
 
 ```bash
+npx prompt2issue
+```
+
+Then open <http://localhost:5173>. To use another port (5173 is also Vite's
+default): `npx prompt2issue --port 5180`.
+
+Prefer a fixed install? `npm install -g prompt2issue`, then run
+`prompt2issue`. Or from a clone:
+
+```bash
 git clone https://github.com/qapitall/Prompt2Issue.git
 cd Prompt2Issue
 node server.js
 ```
 
-Then open <http://localhost:5173>.
-
-To use a different port: `PORT=8080 node server.js`.
-
 The server binds to `127.0.0.1` (your machine only). To reach it from another
 device on your network — and only if you understand the implications, since
-there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
+there is no authentication — start it with the environment variable
+`HOST=0.0.0.0`.
 
 ## Usage
 
@@ -196,16 +204,17 @@ project"_ or _"are this project's issues done?"_ — the session adds cards to
 your board, or checks the open ones against the code and moves the finished
 ones to Done.
 
-**Setup (once):** from the Prompt2Issue folder, run
+**Setup (once):**
 
 ```bash
-node mcp.js --install
+npx prompt2issue mcp --install
 ```
 
-That registers the server for every Claude Code session, with the right path
-filled in. Run it again if you move the folder; `node mcp.js --uninstall`
-removes it. For other MCP clients (Claude Desktop, Cursor, …),
-`node mcp.js --config` prints the snippet to paste into their config.
+That registers the server for every Claude Code session.
+`npx prompt2issue mcp --uninstall` removes it. For other MCP clients (Claude
+Desktop, Cursor, …), `npx prompt2issue mcp --config` prints the snippet to
+paste into their config. From a clone, use `node mcp.js --install` instead
+(and run it again if you move the folder).
 
 **Usage:** open a new Claude Code session in any project and just ask — in any
 language:
@@ -238,14 +247,18 @@ refreshes when you switch back to its tab.
 
 ## Data & privacy
 
-Each day is saved to `data/YYYY-MM-DD.json` in the project folder — readable
-JSON you can back up or edit. The `data/` directory is git-ignored, so your
-personal plans are never committed. Board-wide settings, such as the hidden
-projects, sit next to them in `data/settings.json`. The latest **Plan my day**
-suggestion is kept only in your browser's local storage.
+Each day is saved as `YYYY-MM-DD.json` in `~/.prompt2issue` — readable JSON
+you can back up or edit — so updating the package never touches your board.
+Board-wide settings, such as the hidden projects, sit next to them in
+`settings.json`. The server prints the folder when it starts. The latest
+**Plan my day** suggestion is kept only in your browser's local storage.
 
-To keep the board in another folder, set `P2I_DATA_DIR` — for both
-`node server.js` and `mcp.js` (in an MCP client config, add it under `env`).
+A clone that already has a `data/` folder next to the code (from before
+1.8.0) keeps using it; `data/` is git-ignored, so your plans are never
+committed.
+
+To keep the board in another folder, set `P2I_DATA_DIR` — for both the board
+and the MCP server (in an MCP client config, add it under `env`).
 
 ## Tech
 

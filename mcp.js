@@ -3,12 +3,14 @@
 // issues for its project or check which ones are done.
 //
 // Speaks JSON-RPC 2.0 over stdio with no dependencies, and works on the same
-// data/ files as the web app (the web server does not need to be running).
+// board files as the web app (the web server does not need to be running).
 // Register it once for every Claude Code session with:
-//   node mcp.js --install
+//   node mcp.js --install       (from a clone)
+//   npx prompt2issue mcp --install
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 
@@ -329,7 +331,7 @@ function handle(message) {
 
 function serve() {
   // stderr is safe to use: MCP clients only read protocol messages from stdout.
-  console.error("Prompt2Issue MCP server running on stdio (node mcp.js --help for setup commands).");
+  console.error(`Prompt2Issue MCP server running on stdio (${RUN} --help for setup commands).`);
   // Same one-time move of "[H2/physics]" title prefixes into tags as the web server.
   try {
     migrateTitlePrefixes();
@@ -355,16 +357,30 @@ function serve() {
 
 const SERVER_NAME = "prompt2issue";
 const SELF = fileURLToPath(import.meta.url);
+// Started through cli.js (npx or a global install) rather than `node mcp.js`.
+const VIA_CLI = path.basename(process.argv[1] ?? "") !== path.basename(SELF);
+const RUN = VIA_CLI ? "prompt2issue mcp" : "node mcp.js";
 
 const HELP = `Prompt2Issue MCP server — MCP clients start it and talk to it over stdin/stdout.
 
-  node mcp.js --install     register it for every Claude Code session
-  node mcp.js --uninstall   remove that registration
-  node mcp.js --config      print the config snippet for other MCP clients
+  ${RUN} --install     register it for every Claude Code session
+  ${RUN} --uninstall   remove that registration
+  ${RUN} --config      print the config snippet for other MCP clients
 `;
 
+// How an MCP client should start this server. npx runs packages from a cache
+// folder that cleanups and new versions replace, so from there the client is
+// pointed at npx itself (through cmd on Windows, which cannot start npx.cmd
+// directly); a clone or a global install has a lasting path to this file.
+function launchCommand() {
+  if (!SELF.split(path.sep).includes("_npx")) return ["node", SELF];
+  const npx = ["npx", "-y", "prompt2issue", "mcp"];
+  return process.platform === "win32" ? ["cmd", "/c", ...npx] : npx;
+}
+
 function clientConfig() {
-  return JSON.stringify({ mcpServers: { [SERVER_NAME]: { command: "node", args: [SELF] } } }, null, 2);
+  const [command, ...args] = launchCommand();
+  return JSON.stringify({ mcpServers: { [SERVER_NAME]: { command, args } } }, null, 2);
 }
 
 // Run the Claude Code CLI; returns its exit status, or null if it is missing.
@@ -376,7 +392,7 @@ function claudeCli(args, quiet = false) {
 function install() {
   // Replace an earlier registration, e.g. from before the folder was moved.
   claudeCli(["mcp", "remove", SERVER_NAME, "--scope", "user"], true);
-  const status = claudeCli(["mcp", "add", "--scope", "user", SERVER_NAME, "--", "node", SELF]);
+  const status = claudeCli(["mcp", "add", "--scope", "user", SERVER_NAME, "--", ...launchCommand()]);
   if (status === null) {
     console.error(
       'Could not run the "claude" CLI. Install Claude Code, or add this to your MCP client config:\n'

@@ -12,6 +12,7 @@ import {
   addCard,
   addCards,
   catKey,
+  DATA_DIR,
   deleteCard,
   deleteProject,
   isValidDate,
@@ -31,7 +32,14 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
-const PORT = process.env.PORT || 5173;
+// --port works in every shell; PORT=... is kept for existing setups.
+const portFlag = process.argv.indexOf("--port");
+const PORT_TEXT = (portFlag > 1 && process.argv[portFlag + 1]) || process.env.PORT || "5173";
+const PORT = Number(PORT_TEXT);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error(`"${PORT_TEXT}" is not a valid port. Use a number such as 5180.`);
+  process.exit(1);
+}
 // Bind to loopback by default so the board (and the Claude CLI it can trigger)
 // is never exposed to the local network. Set HOST=0.0.0.0 to opt into LAN access.
 const HOST = process.env.HOST || "127.0.0.1";
@@ -291,6 +299,19 @@ try {
   console.error(`Could not move title prefixes into tags: ${err.message}`);
 }
 
+server.on("error", (err) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(
+      `Port ${PORT} is already in use (5173 is also Vite's default).\n` +
+        `Start it on another one, e.g.  npx prompt2issue --port 5180`
+    );
+  } else {
+    console.error(`Could not start the server: ${err.message}`);
+  }
+  process.exit(1);
+});
+
 server.listen(PORT, HOST, () => {
   console.log(`Prompt2Issue running at http://localhost:${PORT}`);
+  console.log(`Board saved in ${DATA_DIR}`);
 });
