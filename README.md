@@ -1,7 +1,12 @@
 # <img src="public/favicon.svg" width="28" alt="" align="top" /> Prompt2Issue
 
-A simple, local kanban board for managing your daily tasks — with an AI helper
-that turns a plain-language plan into ready-to-use cards.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node.js 18+](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
+[![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
+
+**A local AI todo board: describe your day in plain words and get kanban cards —
+powered by the Claude Code subscription you already have, with no API key and
+no API cost.**
 
 Write something like _"today I want to finish the API docs and fix the login
 bug"_, and Prompt2Issue creates kanban cards for it. You can also add and edit
@@ -9,6 +14,19 @@ cards by hand. Each day's plan is saved so you can look back.
 
 > The UI is in English. Write your plan in any language — cards are created in
 > that same language (write in Turkish, get Turkish cards).
+
+## Why Prompt2Issue
+
+- **Plan in words, not forms.** One sentence in, a ready-to-use board out — in
+  any language.
+- **No API key, no per-call cost.** The AI runs through the Claude Code CLI
+  you're already logged into.
+- **Local and private.** It runs on `localhost`, and every day is a plain JSON
+  file on your own disk.
+- **Nothing to install.** No npm dependencies, no build step — just
+  `node server.js`.
+- **Made for daily use.** Unfinished work rolls over to the next day, AI can
+  suggest what to focus on, and every past day stays searchable.
 
 ## Screenshots
 
@@ -49,8 +67,8 @@ No npm dependencies are required.
 ## Install & run
 
 ```bash
-git clone <your-repo-url> prompt2issue
-cd prompt2issue
+git clone https://github.com/qapitall/Prompt2Issue.git
+cd Prompt2Issue
 node server.js
 ```
 
@@ -74,11 +92,17 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
     leave it empty and the AI picks one per card.
 - **Break a card into steps:** the 🧩 button on a card asks the AI to split it
   into 2-4 smaller subtasks, shown in the same preview before they are added.
+- **Plan your day:** **Plan my day** asks the AI to pick 3-5 of your open cards
+  to focus on, in order, with a one-line reason for each. The suggestion appears
+  in a small panel — no cards are created or changed. With a category filter
+  selected, only that category is planned. Click a title to jump to its card.
 - **Complete with one click:** the ✓ button marks a card as Done.
 - **Move cards:** drag them between the **To Do / In Progress / Done** columns,
   or reorder them within a column — the order is saved.
 - **Find cards:** filter the board by category, or type in the search box to
-  match card titles and descriptions as you type.
+  match card titles and descriptions as you type. Tick **All days** to search
+  every saved day as well; click a result to open that day with the card
+  highlighted.
 - **Carry-over:** when you open a new day, unfinished cards from your most
   recent day move forward automatically. A **↻ Nd** badge shows how many days a
   card has been on the board. Finished cards stay in the day you completed them.
@@ -89,7 +113,8 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
 
 Each day is saved to `data/YYYY-MM-DD.json` in the project folder — readable
 JSON you can back up or edit. The `data/` directory is git-ignored, so your
-personal plans are never committed.
+personal plans are never committed. The latest **Plan my day** suggestion is
+kept only in your browser's local storage.
 
 ## Tech
 
