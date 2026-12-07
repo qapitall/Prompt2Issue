@@ -307,19 +307,67 @@ button.ghost:disabled {
 .filter-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 12px 24px 0;
   font-size: 13px;
   color: var(--muted);
 }
 
-.filter-bar select {
+/* Category chips: one per category on the board, colored by --cat-h */
+.category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  --cat-h: 240;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
   background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 4px 8px;
-  font: inherit;
+  font-size: 12px;
+}
+
+.chip:hover {
+  border-color: hsl(var(--cat-h) 60% 55%);
+}
+
+.chip.active {
+  border-color: hsl(var(--cat-h) 60% 55%);
+  background: hsl(var(--cat-h) 70% 50% / 0.16);
+}
+
+.chip-all:hover,
+.chip-all.active {
+  border-color: var(--accent);
+}
+
+.chip-all.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.chip.idle:not(.active) {
+  opacity: 0.6;
+}
+
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: hsl(var(--cat-h) 65% 55%);
+}
+
+.chip-count {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .filter-bar input {
@@ -586,14 +634,28 @@ button.ghost:disabled {
   color: var(--muted);
 }
 
+/* Tinted with the category's own hue (--cat-h, set from JS) */
 .category-badge {
+  --cat-h: 240;
+  font: inherit;
   font-size: 11px;
+  line-height: normal;
   margin-left: 6px;
   padding: 2px 7px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  color: var(--muted);
+  border: 1px solid hsl(var(--cat-h) 55% 50% / 0.45);
+  background: hsl(var(--cat-h) 70% 50% / 0.1);
+  color: hsl(var(--cat-h) 60% 32%);
   white-space: nowrap;
+}
+
+:root[data-theme="dark"] .category-badge {
+  background: hsl(var(--cat-h) 60% 50% / 0.16);
+  color: hsl(var(--cat-h) 75% 75%);
+}
+
+button.category-badge:hover {
+  border-color: hsl(var(--cat-h) 60% 55%);
 }
 
 .carry-badge {

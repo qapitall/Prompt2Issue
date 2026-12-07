@@ -113,28 +113,33 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, searchCards(query));
   }
 
-  // POST /api/plan { date, category? } -> AI focus suggestion for the day's
-  // open cards (nothing is saved). A category limits the plan to that group.
+  // POST /api/plan { date, categories? } -> AI focus suggestion for the day's
+  // open cards (nothing is saved). Categories limit the plan to those groups.
   if (method === "POST" && pathname === "/api/plan") {
     const body = await readBody(req);
     const date = resolveDate(body.date);
-    const category = String(body.category || "").trim();
+    const wanted = Array.isArray(body.categories) ? body.categories : [body.category];
+    const keys = new Set(wanted.filter(Boolean).map((c) => catKey(String(c).trim())));
     const open = readBoard(date).cards.filter(
-      (c) => c.status !== "done" && (!category || catKey(c.category) === catKey(category))
+      (c) => c.status !== "done" && (keys.size === 0 || keys.has(catKey(c.category)))
     );
     if (!open.length) return sendJson(res, 400, { error: "There are no open cards to plan." });
     return sendJson(res, 200, await planDay(open));
   }
 
-  // POST /api/generate { text, category? } -> suggested cards (not saved)
+  // POST /api/generate { text, category?, date? } -> suggested cards (not saved)
   // When a category is given, every generated card gets it; otherwise the AI
-  // picks a category per card.
+  // picks a category per card, preferring the ones the board already uses.
   if (method === "POST" && pathname === "/api/generate") {
     const body = await readBody(req);
     const text = String(body.text || "").trim();
     if (!text) return sendJson(res, 400, { error: "Please provide some plan text." });
     const category = String(body.category || "").trim().slice(0, 40);
-    const cards = await generateCards(text, category);
+    const existing = new Map();
+    for (const c of readBoard(resolveDate(body.date)).cards) {
+      if (c.category && !existing.has(catKey(c.category))) existing.set(catKey(c.category), c.category);
+    }
+    const cards = await generateCards(text, category, [...existing.values()]);
     return sendJson(res, 200, { cards });
   }
 

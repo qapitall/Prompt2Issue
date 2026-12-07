@@ -55,7 +55,7 @@
           id="plan-day-btn"
           class="ghost"
           type="button"
-          title="Ask AI which open cards to focus on today (only the filtered category, if one is selected)"
+          title="Ask AI which open cards to focus on today (only the filtered categories, if any are selected)"
         >
           Plan my day
         </button>
@@ -76,10 +76,8 @@
 
     <!-- Category filter & Search -->
     <div class="filter-bar">
-      <label for="category-filter">Category</label>
-      <select id="category-filter">
-        <option value="">All</option>
-      </select>
+      <span class="filter-label">Category</span>
+      <div id="category-chips" class="category-chips" role="group" aria-label="Filter by category"></div>
       <span class="filter-separator">|</span>
       <label for="search-input">Search</label>
       <input type="search" id="search-input" placeholder="Search cards..." />

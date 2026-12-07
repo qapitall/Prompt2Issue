@@ -7,10 +7,18 @@ const PRIORITY_LABELS = { high: "High", medium: "Medium", low: "Low" };
 // Current board date in YYYY-MM-DD (local). Defaults to today.
 let currentDate = todayStr();
 
-// Last loaded cards and the active category filter ("" = show all).
+// Last loaded cards and the text filter of the search box.
 let boardCards = [];
-let categoryFilter = "";
 let textFilter = "";
+
+// Category filter. `selectedCats` holds the chosen category keys and is
+// remembered across reloads; `activeKeys` is the part of it that exists on the
+// board being shown (empty = show all), so a selection made on another day
+// never hides everything. `boardCats` lists this board's categories.
+const CATEGORY_FILTER_KEY = "categoryFilter";
+let selectedCats = loadSelectedCats();
+let activeKeys = new Set();
+let boardCats = [];
 // When true, the search box also looks through every saved day.
 let searchAllDays = false;
 
@@ -45,51 +53,152 @@ async function api(method, url, body) {
 async function loadBoard() {
   const data = await api("GET", `/api/board?date=${currentDate}`);
   boardCards = data.cards || [];
-  updateCategoryFilter();
+  refreshCategories();
   renderBoard(boardCards);
   renderFocus();
   markCurrentDayResults();
 }
 
-// Rebuild the filter dropdown from the categories present on this board.
-// Categories are deduped case-insensitively, keeping the first-seen casing.
-function updateCategoryFilter() {
+// --- Categories --------------------------------------------------------------
+
+function loadSelectedCats() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CATEGORY_FILTER_KEY));
+    return new Set(Array.isArray(saved) ? saved : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveSelectedCats() {
+  localStorage.setItem(CATEGORY_FILTER_KEY, JSON.stringify([...selectedCats]));
+}
+
+// A stable color per category, so a project looks the same everywhere: the
+// name is hashed onto one of 12 evenly spaced hues.
+function catHue(name) {
+  let hash = 0;
+  for (const ch of catKey(name)) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+  return (hash % 12) * 30;
+}
+
+function paintCategory(el, name) {
+  el.style.setProperty("--cat-h", catHue(name));
+}
+
+// Display name of an active category key.
+const catName = (key) => boardCats.find((c) => c.key === key)?.name || key;
+
+// The active categories' display names, e.g. for Plan my day.
+const activeCatNames = () => [...activeKeys].map(catName);
+
+// Recompute this board's categories (deduped case-insensitively, first-seen
+// casing, with open/done counts) and the active filter, then redraw the chips.
+function refreshCategories() {
   const byKey = new Map();
   for (const c of boardCards) {
-    if (c.category && !byKey.has(catKey(c.category))) byKey.set(catKey(c.category), c.category);
+    if (!c.category) continue;
+    const key = catKey(c.category);
+    if (!byKey.has(key)) byKey.set(key, { key, name: c.category, open: 0, done: 0 });
+    byKey.get(key)[c.status === "done" ? "done" : "open"]++;
   }
-  const categories = [...byKey.values()].sort((a, b) => a.localeCompare(b, "tr"));
-  if (categoryFilter && !byKey.has(catKey(categoryFilter))) categoryFilter = "";
-  const select = $("#category-filter");
-  select.innerHTML = '<option value="">All</option>';
-  for (const cat of categories) {
-    const opt = document.createElement("option");
-    opt.value = cat;
-    opt.textContent = cat;
-    if (catKey(cat) === catKey(categoryFilter)) opt.selected = true;
-    select.appendChild(opt);
-  }
+  boardCats = [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  activeKeys = new Set(boardCats.map((c) => c.key).filter((k) => selectedCats.has(k)));
+  renderCategoryChips();
+  syncAiCategory();
+
   // Offer the same categories as suggestions wherever a category can be typed.
   const datalist = $("#category-options");
   datalist.innerHTML = "";
-  for (const cat of categories) {
+  for (const cat of boardCats) {
     const opt = document.createElement("option");
-    opt.value = cat;
+    opt.value = cat.name;
     datalist.appendChild(opt);
   }
 }
 
+function renderCategoryChips() {
+  const wrap = $("#category-chips");
+  wrap.innerHTML = "";
+
+  const all = document.createElement("button");
+  all.type = "button";
+  all.className = "chip chip-all";
+  all.classList.toggle("active", activeKeys.size === 0);
+  all.textContent = "All";
+  all.title = "Show every category";
+  all.addEventListener("click", () => setCategorySelection(new Set()));
+  wrap.appendChild(all);
+
+  for (const cat of boardCats) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.classList.toggle("active", activeKeys.has(cat.key));
+    chip.classList.toggle("idle", cat.open === 0);
+    paintCategory(chip, cat.name);
+    chip.title = `${cat.open} open, ${cat.done} done. Click to show only this category; Ctrl+click to add it to the selection.`;
+
+    const dot = document.createElement("span");
+    dot.className = "chip-dot";
+    const name = document.createElement("span");
+    name.textContent = cat.name;
+    const count = document.createElement("span");
+    count.className = "chip-count";
+    count.textContent = cat.open;
+    chip.append(dot, name, count);
+
+    chip.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) {
+        const next = new Set(activeKeys);
+        if (next.has(cat.key)) next.delete(cat.key);
+        else next.add(cat.key);
+        setCategorySelection(next);
+      } else {
+        selectOnlyCategory(cat.name);
+      }
+    });
+    wrap.appendChild(chip);
+  }
+}
+
+function setCategorySelection(keys) {
+  selectedCats = keys;
+  saveSelectedCats();
+  refreshCategories();
+  renderBoard(boardCards);
+}
+
+// Show only this category, or everything again if it already is the only one.
+function selectOnlyCategory(name) {
+  const key = catKey(name);
+  const only = activeKeys.size === 1 && activeKeys.has(key);
+  setCategorySelection(only ? new Set() : new Set([key]));
+}
+
+// With exactly one category selected, new AI cards go into it by default: the
+// Generate box's category field follows the filter, unless the user typed
+// something else into it.
+let autoAiCategory = "";
+function syncAiCategory() {
+  const input = $("#ai-category");
+  const single = activeKeys.size === 1 ? catName([...activeKeys][0]) : "";
+  if (input.value.trim() === "" || input.value === autoAiCategory) {
+    input.value = single;
+    autoAiCategory = single;
+  }
+}
+
 function renderBoard(cards) {
+  const q = catKey(textFilter);
   for (const status of Object.keys(STATUS_LABELS)) {
     const container = document.querySelector(`.cards[data-status="${status}"]`);
     container.innerHTML = "";
     const inColumn = cards.filter(
       (c) =>
         c.status === status &&
-        (!categoryFilter || catKey(c.category) === catKey(categoryFilter)) &&
-        (!textFilter ||
-          catKey(c.title).includes(catKey(textFilter)) ||
-          catKey(c.description).includes(catKey(textFilter)))
+        (activeKeys.size === 0 || activeKeys.has(catKey(c.category))) &&
+        (!q || catKey(c.title).includes(q) || catKey(c.description).includes(q))
     );
     if (inColumn.length === 0) {
       const hint = document.createElement("div");
@@ -131,9 +240,13 @@ function renderCard(card) {
   badge.textContent = PRIORITY_LABELS[card.priority];
   left.appendChild(badge);
   if (card.category) {
-    const cat = document.createElement("span");
+    const cat = document.createElement("button");
+    cat.type = "button";
     cat.className = "category-badge";
     cat.textContent = card.category;
+    cat.title = "Show only this category";
+    paintCategory(cat, card.category);
+    cat.addEventListener("click", () => selectOnlyCategory(card.category));
     left.appendChild(cat);
   }
   if (card.carryCount > 0) {
@@ -266,7 +379,9 @@ function openCardEditor(card) {
   $("#card-modal-title").textContent = card ? "Edit card" : "New card";
   $("#card-title").value = card ? card.title : "";
   $("#card-description").value = card ? card.description : "";
-  $("#card-category").value = card ? card.category || "" : "";
+  // A new card goes into the filtered category when exactly one is selected.
+  const single = activeKeys.size === 1 ? catName([...activeKeys][0]) : "";
+  $("#card-category").value = card ? card.category || "" : single;
   $("#card-priority").value = card ? card.priority : "medium";
   $("#card-modal").dataset.status = card ? card.status : $("#card-modal").dataset.status || "todo";
   $("#card-modal").hidden = false;
@@ -323,7 +438,8 @@ async function generate() {
   btn.disabled = true;
   setStatus("AI is generating cards… (a few seconds)", "loading");
   try {
-    const { cards } = await api("POST", "/api/generate", { text, category });
+    // The date lets the server tell the AI which categories this board already uses.
+    const { cards } = await api("POST", "/api/generate", { text, category, date: currentDate });
     if (!cards.length) {
       setStatus("AI couldn't generate any cards. Try describing your plan more clearly.", "error");
       return;
@@ -459,18 +575,16 @@ function readFocusPlan() {
   }
 }
 
-// Ask AI which open cards to focus on (only the filtered category, if any).
+// Ask AI which open cards to focus on (only the filtered categories, if any).
 // The answer is shown in a small panel; no cards are created or changed.
 async function planMyDay() {
   const btn = $("#plan-day-btn");
   btn.disabled = true;
   setStatus("AI is planning your day… (a few seconds)", "loading");
   try {
-    const plan = await api("POST", "/api/plan", { date: currentDate, category: categoryFilter });
-    localStorage.setItem(
-      FOCUS_KEY,
-      JSON.stringify({ ...plan, date: currentDate, category: categoryFilter })
-    );
+    const categories = activeCatNames();
+    const plan = await api("POST", "/api/plan", { date: currentDate, categories });
+    localStorage.setItem(FOCUS_KEY, JSON.stringify({ ...plan, date: currentDate, categories }));
     renderFocus();
     setStatus("", "");
   } catch (err) {
@@ -487,7 +601,8 @@ function renderFocus() {
     panel.hidden = true;
     return;
   }
-  $("#focus-scope").textContent = plan.category ? `· ${plan.category}` : "";
+  const scope = plan.categories?.length ? plan.categories.join(", ") : plan.category;
+  $("#focus-scope").textContent = scope ? `· ${scope}` : "";
   $("#focus-summary").textContent = plan.summary || "";
   const list = $("#focus-list");
   list.innerHTML = "";
@@ -533,12 +648,10 @@ function highlightCard(id) {
 }
 
 function clearFilters() {
-  categoryFilter = "";
   textFilter = "";
-  $("#category-filter").value = "";
   $("#search-input").value = "";
   $("#search-results").hidden = true;
-  renderBoard(boardCards);
+  setCategorySelection(new Set());
 }
 
 // --- Search across all saved days -------------------------------------------
@@ -601,6 +714,7 @@ function renderSearchResults(results, truncated) {
       const cat = document.createElement("span");
       cat.className = "category-badge";
       cat.textContent = card.category;
+      paintCategory(cat, card.category);
       row.appendChild(cat);
     }
     row.addEventListener("click", () => jumpToCard(date, card));
@@ -620,7 +734,10 @@ function markCurrentDayResults() {
 // Open the day a search result lives in and point at the card.
 async function jumpToCard(date, card) {
   // The search text already matches the card; drop a category filter that would hide it.
-  if (categoryFilter && catKey(card.category) !== catKey(categoryFilter)) categoryFilter = "";
+  if (selectedCats.size && !selectedCats.has(catKey(card.category))) {
+    selectedCats = new Set();
+    saveSelectedCats();
+  }
   currentDate = date;
   $("#date-picker").value = date;
   await loadBoard();
@@ -678,11 +795,6 @@ function init() {
     await loadBoard();
   });
 
-  $("#category-filter").addEventListener("change", (e) => {
-    categoryFilter = e.target.value;
-    renderBoard(boardCards);
-  });
-
   $("#search-input").addEventListener("input", (e) => {
     textFilter = e.target.value.trim();
     renderBoard(boardCards);
@@ -720,6 +832,13 @@ function init() {
   $("#card-cancel").addEventListener("click", () => ($("#card-modal").hidden = true));
   $("#preview-confirm").addEventListener("click", confirmPreview);
   $("#preview-cancel").addEventListener("click", () => ($("#preview-modal").hidden = true));
+
+  // Cards may change outside this tab (e.g. an AI session using the MCP
+  // server), so refresh whenever the window comes back into focus.
+  window.addEventListener("focus", () => {
+    loadBoard();
+    loadHistory();
+  });
 
   wireDragAndDrop();
   loadBoard();
