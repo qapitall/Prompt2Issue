@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Copy as Markdown** next to Plan my day copies the day's cards as a
   Markdown checklist, grouped by column in board order, done cards ticked and
   the project in parentheses. A project filter limits it to those projects.
+- Keyboard shortcuts: `n` opens a new To do card, `/` jumps to the plan box
+  and `Esc` closes the open dialog. `n` and `/` are ignored while typing in a
+  field; `Esc` always works. Listed in the README.
 
 ### Changed
 - The AI calls use the Claude Code CLI model aliases (`haiku`, `sonnet`,

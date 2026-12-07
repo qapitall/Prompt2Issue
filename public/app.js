@@ -1103,6 +1103,55 @@ function closeMenu() {
   $("#menu-btn").setAttribute("aria-expanded", "false");
 }
 
+// --- Keyboard shortcuts ----------------------------------------------------------
+// n: new card in To do · /: focus the plan box · Esc: close the open dialog
+// (or the phone menu). n and / are ignored while typing in a field or with a
+// dialog open; Esc always works.
+
+const MODALS = ["#card-modal", "#preview-modal"];
+
+// Fields where a key press is text, not a shortcut. Checkboxes and buttons
+// take no text, so shortcuts still work while one of them has focus.
+function isTypingTarget(el) {
+  if (!(el instanceof Element)) return false;
+  if (el.closest("textarea, select, [contenteditable]:not([contenteditable='false'])")) return true;
+  return el.matches("input") && !["checkbox", "radio", "button", "submit", "reset"].includes(el.type);
+}
+
+// Hide every open dialog; true if one was open.
+function closeModals() {
+  let closed = false;
+  for (const sel of MODALS) {
+    if (!$(sel).hidden) {
+      $(sel).hidden = true;
+      closed = true;
+    }
+  }
+  return closed;
+}
+
+function handleShortcut(e) {
+  if (e.isComposing) return;
+  if (e.key === "Escape") {
+    if (closeModals()) e.preventDefault();
+    else closeMenu();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+  if (MODALS.some((sel) => !$(sel).hidden)) return;
+
+  if (e.key === "n" || e.key === "N") {
+    e.preventDefault();
+    closeMenu();
+    $("#card-modal").dataset.status = "todo";
+    openCardEditor(null);
+  } else if (e.key === "/") {
+    e.preventDefault(); // keep the "/" out of the plan box
+    closeMenu();
+    $("#plan-input").focus();
+  }
+}
+
 // --- Theme (light / dark) ----------------------------------------------------
 
 function applyTheme(theme) {
@@ -1137,9 +1186,7 @@ function init() {
   $("#menu-btn").addEventListener("click", openMenu);
   $("#menu-close").addEventListener("click", closeMenu);
   $("#scrim").addEventListener("click", closeMenu);
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeMenu();
-  });
+  document.addEventListener("keydown", handleShortcut);
 
   $("#search-input").addEventListener("input", (e) => {
     textFilter = e.target.value.trim();

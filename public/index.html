@@ -95,6 +95,7 @@
           <textarea
             id="plan-input"
             rows="2"
+            aria-keyshortcuts="/"
             placeholder="What do you want to get done today? e.g. Write the API docs, fix the login bug, prep for the team meeting…"
           ></textarea>
           <div class="composer-actions">
@@ -167,7 +168,7 @@
           <section class="column" data-status="todo">
             <header class="column-head">
               <h2>To do <span class="column-count" data-status="todo">0</span></h2>
-              <button class="icon-btn add-card-btn" data-status="todo" type="button" aria-label="Add a card" title="Add a card" data-icon="plus"></button>
+              <button class="icon-btn add-card-btn" data-status="todo" type="button" aria-label="Add a card" aria-keyshortcuts="n" title="Add a card (N)" data-icon="plus"></button>
             </header>
             <div class="cards" data-status="todo"></div>
           </section>

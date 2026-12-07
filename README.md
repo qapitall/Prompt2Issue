@@ -139,6 +139,17 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
 - **History:** the sidebar lists your latest days; **Go to a date** opens any
   other day.
 
+### Keyboard shortcuts
+
+| Key   | Action                                    |
+| ----- | ----------------------------------------- |
+| `N`   | New card in **To do**                     |
+| `/`   | Jump to the plan box                      |
+| `Esc` | Close the open dialog (or the phone menu) |
+
+`N` and `/` do nothing while you are typing in a field; `Esc` always works,
+even from inside a dialog's field.
+
 ## Use it from your AI sessions (MCP)
 
 Prompt2Issue includes a small [MCP](https://modelcontextprotocol.io) server
