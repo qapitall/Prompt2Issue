@@ -4,14 +4,26 @@
 [![npm](https://img.shields.io/npm/v/prompt2issue.svg)](https://www.npmjs.com/package/prompt2issue)
 [![Node.js 18+](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
+[![Prompt2Issue MCP server](https://glama.ai/mcp/servers/qapitall/Prompt2Issue/badges/score.svg)](https://glama.ai/mcp/servers/qapitall/Prompt2Issue)
 
-**A local AI todo board: describe your day in plain words and get kanban cards —
-powered by the Claude Code subscription you already have, with no API key and
-no API cost.**
+**A local kanban board your Claude Code sessions can open and close issues on.**
 
-Write something like _"today I want to finish the API docs and fix the login
-bug"_, and Prompt2Issue creates kanban cards for it. You can also add and edit
-cards by hand. Each day's plan is saved so you can look back.
+In any repo, tell Claude Code _"open issues for this project: fix the login
+bug, write the API docs"_ and the cards appear on your board. Later, ask
+_"are this project's issues done?"_ — the session checks each card against the
+code and moves the finished ones to Done. Every project lands on the same
+board, saved as plain JSON files on your machine.
+
+```bash
+npx prompt2issue                 # open the board at http://localhost:5173
+npx prompt2issue mcp --install   # let every Claude Code session use it
+```
+
+![Demo: a Claude Code session opens three issues on the board; after a commit that fixes two of them, a second session checks the cards against the code and moves the finished ones to Done](docs/mcp-demo.gif)
+
+You can also plan in plain words: write _"today I want to finish the API docs
+and fix the login bug"_ and the AI turns it into cards, through the Claude Code
+subscription you already have — no API key, no API cost. Or add cards by hand.
 
 ![Demo: type a plan, review the AI's cards and their tags, complete one, switch to dark mode, then filter by project and by tag](docs/demo.gif)
 
@@ -20,21 +32,22 @@ cards by hand. Each day's plan is saved so you can look back.
 
 ## Why Prompt2Issue
 
-- **Plan in words, not forms.** One sentence in, a ready-to-use board out — in
+- **Your AI sessions keep the list.** A built-in MCP server lets Claude Code
+  (or Claude Desktop, Cursor, …) open issues for the project it is working on,
+  see what's left, and move cards to Done once the work is finished.
+- **One board for every repo.** Each project is a category: filter, group, tag
+  and hide them, rename or merge them across every day, and see how each one
+  is moving along.
+- **Plan in words, not forms.** One sentence in, ready-to-use cards out — in
   any language.
 - **No API key, no per-call cost.** The AI runs through the Claude Code CLI
   you're already logged into.
 - **Local and private.** It runs on `localhost`, and every day is a plain JSON
-  file on your own disk.
+  file on your own disk. No account, no cloud.
 - **Nothing to set up.** No dependencies, no build step — just
   `npx prompt2issue`.
 - **Made for daily use.** Unfinished work rolls over to the next day, AI can
   suggest what to focus on, and every past day stays searchable.
-- **Organized by project.** Filter, group, tag and hide projects, rename or
-  merge them across every day, and see how each one is moving along.
-- **Works with your AI sessions.** A built-in MCP server lets any Claude Code
-  session open issues on your board — and move them to Done once the work is
-  finished.
 
 ## Screenshots
 
