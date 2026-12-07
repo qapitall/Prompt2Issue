@@ -494,6 +494,12 @@ input::placeholder {
   margin-bottom: 20px;
 }
 
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .page-head h1 {
   font-size: 24px;
   line-height: 32px;

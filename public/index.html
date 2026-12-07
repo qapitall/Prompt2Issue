@@ -67,15 +67,26 @@
             <h1 id="day-title">Today</h1>
             <p id="day-summary" class="page-sub"></p>
           </div>
-          <button
-            id="plan-day-btn"
-            class="btn secondary"
-            type="button"
-            data-icon="sparkle"
-            title="Ask AI which open cards to focus on today (only the selected projects, if any)"
-          >
-            Plan my day
-          </button>
+          <div class="page-actions">
+            <button
+              id="export-btn"
+              class="btn ghost"
+              type="button"
+              data-icon="copy"
+              title="Copy this day's cards as a Markdown checklist (only the selected projects, if any)"
+            >
+              <span class="btn-label" aria-live="polite">Copy as Markdown</span>
+            </button>
+            <button
+              id="plan-day-btn"
+              class="btn secondary"
+              type="button"
+              data-icon="sparkle"
+              title="Ask AI which open cards to focus on today (only the selected projects, if any)"
+            >
+              Plan my day
+            </button>
+          </div>
         </header>
 
         <!-- AI plan input -->

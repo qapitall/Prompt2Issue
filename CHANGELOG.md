@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   offers **Undo** for 5 seconds, which brings it back with the same id and
   position. The card is only deleted when the toast goes away, replacing the
   confirmation dialog.
+- **Copy as Markdown** next to Plan my day copies the day's cards as a
+  Markdown checklist, grouped by column in board order, done cards ticked and
+  the project in parentheses. A project filter limits it to those projects.
 
 ### Changed
 - The AI calls use the Claude Code CLI model aliases (`haiku`, `sonnet`,

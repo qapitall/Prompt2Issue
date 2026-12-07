@@ -83,6 +83,7 @@ const ICONS = {
   repeat: '<path d="M17 3.5l3 3-3 3"/><path d="M4 11.5v-1a4 4 0 0 1 4-4h12"/><path d="M7 20.5l-3-3 3-3"/><path d="M20 12.5v1a4 4 0 0 1-4 4H4"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
   moon: '<path d="M20.5 14A8.5 8.5 0 1 1 10 3.5a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>',
 };
 
 function icon(name) {
@@ -284,19 +285,26 @@ const EMPTY_HINTS = {
   done: "Finished cards land here.",
 };
 
+// One column's cards as the board shows them: the project filter, the search
+// text (unless `search` is false) and the chosen sort applied.
+function columnCards(cards, status, { search = true } = {}) {
+  const q = search ? catKey(textFilter) : "";
+  const inColumn = cards.filter(
+    (c) =>
+      c.status === status &&
+      (activeKeys.size === 0 || activeKeys.has(catKey(c.category))) &&
+      (!q || catKey(c.title).includes(q) || catKey(c.description).includes(q))
+  );
+  if (SORTS[cardSort]) inColumn.sort(SORTS[cardSort]);
+  return inColumn;
+}
+
 function renderBoard(cards) {
-  const q = catKey(textFilter);
-  const filtered = Boolean(q) || activeKeys.size > 0;
+  const filtered = Boolean(textFilter) || activeKeys.size > 0;
   for (const status of Object.keys(STATUS_LABELS)) {
     const container = document.querySelector(`.cards[data-status="${status}"]`);
     container.innerHTML = "";
-    const inColumn = cards.filter(
-      (c) =>
-        c.status === status &&
-        (activeKeys.size === 0 || activeKeys.has(catKey(c.category))) &&
-        (!q || catKey(c.title).includes(q) || catKey(c.description).includes(q))
-    );
-    if (SORTS[cardSort]) inColumn.sort(SORTS[cardSort]);
+    const inColumn = columnCards(cards, status);
     if (inColumn.length === 0) {
       const hint = document.createElement("p");
       hint.className = "empty-hint";
@@ -870,6 +878,74 @@ function clearFilters() {
   setCategorySelection(new Set());
 }
 
+// --- Export the day as Markdown ------------------------------------------------
+
+// The day's cards as a Markdown checklist, one heading per column in board
+// order: done cards checked, the project in parentheses. The project filter
+// and the sort apply, the search text does not. Empty columns are left out.
+function dayAsMarkdown() {
+  const scope = activeCatNames();
+  const lines = [`# ${currentDate}${scope.length ? ` · ${scope.join(", ")}` : ""}`];
+  let count = 0;
+  for (const [status, label] of Object.entries(STATUS_LABELS)) {
+    const cards = columnCards(boardCards, status, { search: false });
+    if (!cards.length) continue;
+    lines.push("", `## ${label}`);
+    for (const card of cards) {
+      const title = card.title.replace(/\s+/g, " ").trim();
+      const project = card.category ? ` (${card.category})` : "";
+      lines.push(`- [${status === "done" ? "x" : " "}] ${title}${project}`);
+      count++;
+    }
+  }
+  return { markdown: `${lines.join("\n")}\n`, count };
+}
+
+// Copy text to the clipboard. The Clipboard API needs a secure page
+// (localhost is one); over plain http on the LAN fall back to execCommand.
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  const ok = document.execCommand("copy");
+  area.remove();
+  if (!ok) throw new Error("The browser blocked copying to the clipboard.");
+}
+
+let exportResetTimer = null;
+
+async function exportDay() {
+  const btn = $("#export-btn");
+  const label = btn.querySelector(".btn-label");
+  const { markdown, count } = dayAsMarkdown();
+  if (!count) {
+    setStatus("There are no cards to copy on this day.", "error");
+    return;
+  }
+  try {
+    await copyText(markdown);
+  } catch (err) {
+    setStatus(`Could not copy: ${err.message}`, "error");
+    return;
+  }
+  // Confirm on the button itself for a moment, then put it back.
+  clearTimeout(exportResetTimer);
+  btn.querySelector(".icon").replaceWith(icon("check"));
+  label.textContent = `Copied ${count} card${count === 1 ? "" : "s"}`;
+  exportResetTimer = setTimeout(() => {
+    btn.querySelector(".icon").replaceWith(icon("copy"));
+    label.textContent = "Copy as Markdown";
+  }, 2000);
+}
+
 // --- Search across all saved days -------------------------------------------
 
 let searchTimer = null;
@@ -1090,6 +1166,7 @@ function init() {
 
   $("#generate-btn").addEventListener("click", generate);
   $("#plan-day-btn").addEventListener("click", planMyDay);
+  $("#export-btn").addEventListener("click", exportDay);
   $("#focus-close").addEventListener("click", () => {
     localStorage.removeItem(FOCUS_KEY);
     renderFocus();

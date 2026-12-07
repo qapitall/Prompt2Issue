@@ -106,6 +106,11 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
   in a small panel and as **Focus 1, 2, …** marks on the cards — no cards are
   created or changed. With a project filter selected, only those projects are
   planned. Click a title to jump to its card.
+- **Copy the day as Markdown:** **Copy as Markdown** puts the day's cards on
+  the clipboard as a checklist under **To do / In progress / Done** headings,
+  in board order, with done cards ticked and the project in parentheses —
+  ready to paste into a standup message or a journal. With a project filter
+  selected, only those projects are copied.
 - **Complete with one click:** the check button on a card marks it as Done.
 - **Delete with undo:** the trash button removes a card right away and shows
   an **Undo** button for 5 seconds; Undo brings the card back exactly where
