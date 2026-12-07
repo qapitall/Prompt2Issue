@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Sort menu next to the search box: order every column by priority, newest
+  first or oldest first (by creation time), or keep the manual order. Sorting
+  only changes the view and is remembered; while a sort is on, dragging moves
+  cards between columns without changing the saved order.
+- AI model picker next to **Generate cards**: Haiku (default), Sonnet or Opus.
+  The choice is remembered and used for Generate cards, Break down and Plan my
+  day. The API endpoints take an optional `model`.
+
+### Changed
+- The AI calls use the Claude Code CLI model aliases (`haiku`, `sonnet`,
+  `opus`), so the default is now the latest Haiku instead of a pinned version.
+
+### Fixed
+- A card added with `+` now keeps the project chosen in its editor; the server
+  used to drop it.
+- Picking a project in the sidebar now always fills the project field next to
+  **Generate cards**, even when something else was typed there before.
+
 ## [1.6.0] - 2026-12-07
 
 ### Added

@@ -101,6 +101,16 @@
               title="All generated cards go into this project; leave empty to let AI choose"
             />
             <datalist id="category-options"></datalist>
+            <select
+              id="ai-model"
+              class="field"
+              aria-label="AI model"
+              title="Model for Generate cards, Break down and Plan my day"
+            >
+              <option value="haiku">Haiku · fast</option>
+              <option value="sonnet">Sonnet</option>
+              <option value="opus">Opus · smartest</option>
+            </select>
             <button id="generate-btn" class="btn primary" type="button">Generate cards</button>
           </div>
           <p id="ai-status" class="status" role="status" hidden></p>
@@ -126,6 +136,15 @@
           <label class="check" title="Also search every saved day and jump to a match">
             <input type="checkbox" id="search-all-days" />
             All days
+          </label>
+          <label class="sort-by" title="Order of the cards in each column. Only manual order can be changed by dragging.">
+            Sort
+            <select id="sort-select" class="field">
+              <option value="manual">Manual order</option>
+              <option value="priority">Priority</option>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
           </label>
         </div>
 

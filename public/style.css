@@ -556,6 +556,10 @@ input::placeholder {
   width: 240px;
 }
 
+#ai-model {
+  width: auto;
+}
+
 .status {
   margin-top: 10px;
   color: var(--muted);
@@ -661,6 +665,20 @@ input::placeholder {
   align-items: center;
   gap: 16px;
   margin: 24px 0 var(--gap);
+}
+
+.sort-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.sort-by .field {
+  width: auto;
+  height: 34px;
 }
 
 .search {

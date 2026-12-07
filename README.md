@@ -96,6 +96,9 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
   - Type a project next to the button to put every generated card in it;
     leave it empty and the AI picks one per card, reusing the projects
     already on your board where they fit.
+  - Pick the AI model next to the button: **Haiku** (fast, the default),
+    **Sonnet** or **Opus**. The choice is remembered and also used by
+    **Break a card into steps** and **Plan my day**.
 - **Break a card into steps:** the subtasks button on a card (hover it) asks the AI to split it
   into 2-4 smaller subtasks, shown in the same preview before they are added.
 - **Plan your day:** **Plan my day** asks the AI to pick 3-5 of your open cards
@@ -106,13 +109,19 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
 - **Complete with one click:** the check button on a card marks it as Done.
 - **Move cards:** drag them between the **To do / In progress / Done** columns,
   or reorder them within a column — the order is saved.
+- **Sort cards:** the **Sort** menu next to the search box orders every column
+  by **Priority** (high first), **Newest first** or **Oldest first** (by when
+  the card was created), or back to your **Manual order**. Sorting only changes
+  the view; your saved order stays as it is, and while a sort is on, dragging
+  moves cards between columns but not within one. The choice is remembered.
 - **Filter by project:** every project (a card's category) is listed in the
   sidebar with its own color dot and open-card count. Click one to show only
   that project (click it again for all), or Ctrl+click to combine several;
   clicking a card's project label works the same way. The selection is
   remembered. While a single project is selected, new cards — from the `+`
-  button or **Generate cards** — go into it, and **Plan my day** only plans
-  the selected projects.
+  button or **Generate cards** — go into it (picking a project fills the
+  project field next to **Generate cards**, replacing what was typed there),
+  and **Plan my day** only plans the selected projects.
 - **Find cards:** type in the search box to match card titles and descriptions
   as you type. Tick **All days** to search every saved day as well; click a
   result to open that day with the card highlighted.

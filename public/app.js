@@ -22,6 +22,25 @@ let boardCats = [];
 // When true, the search box also looks through every saved day.
 let searchAllDays = false;
 
+// How cards are ordered inside each column. "manual" is the saved order that
+// dragging changes; the others only sort the view and never touch the saved
+// order. Ties keep the manual order (Array#sort is stable). Remembered.
+const SORT_KEY = "cardSort";
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
+const createdTime = (card) => Date.parse(card.createdAt) || 0;
+const SORTS = {
+  priority: (a, b) => (PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1),
+  newest: (a, b) => createdTime(b) - createdTime(a),
+  oldest: (a, b) => createdTime(a) - createdTime(b),
+};
+let cardSort = Object.hasOwn(SORTS, localStorage.getItem(SORT_KEY))
+  ? localStorage.getItem(SORT_KEY)
+  : "manual";
+
+// The AI model picked next to Generate cards is used for every AI action
+// (generate, break down, plan my day) and remembered across reloads.
+const MODEL_KEY = "aiModel";
+
 // --- Small DOM / API helpers -------------------------------------------------
 
 const $ = (sel) => document.querySelector(sel);
@@ -226,10 +245,13 @@ function projectItem({ name, hue, count, active, idle, title, onClick }) {
   return item;
 }
 
+// A selection made in the sidebar is an explicit choice, so a single picked
+// project replaces whatever the Generate box's project field holds.
 function setCategorySelection(keys) {
   selectedCats = keys;
   saveSelectedCats();
   refreshCategories();
+  syncAiCategory({ force: true });
   renderBoard(boardCards);
 }
 
@@ -241,13 +263,14 @@ function selectOnlyCategory(name) {
 }
 
 // With exactly one category selected, new AI cards go into it by default: the
-// Generate box's category field follows the filter, unless the user typed
-// something else into it.
+// Generate box's category field follows the filter. A board refresh leaves a
+// project the user typed alone; `force` (a project picked in the sidebar)
+// overwrites it. Clearing the filter only clears a value set by the filter.
 let autoAiCategory = "";
-function syncAiCategory() {
+function syncAiCategory({ force = false } = {}) {
   const input = $("#ai-category");
   const single = activeKeys.size === 1 ? catName([...activeKeys][0]) : "";
-  if (input.value.trim() === "" || input.value === autoAiCategory) {
+  if ((force && single) || input.value.trim() === "" || input.value === autoAiCategory) {
     input.value = single;
     autoAiCategory = single;
   }
@@ -272,6 +295,7 @@ function renderBoard(cards) {
         (activeKeys.size === 0 || activeKeys.has(catKey(c.category))) &&
         (!q || catKey(c.title).includes(q) || catKey(c.description).includes(q))
     );
+    if (SORTS[cardSort]) inColumn.sort(SORTS[cardSort]);
     if (inColumn.length === 0) {
       const hint = document.createElement("p");
       hint.className = "empty-hint";
@@ -473,18 +497,19 @@ function wireDragAndDrop() {
       const id = window.__draggingId;
       if (!id) return;
       window.__dropped = true;
-      const dragging = zone.querySelector(".card.dragging");
-      // Map the drop spot to a position in the FULL column (a category filter
-      // may be hiding cards): insert before the next visible card, or at the end.
-      const visible = dragging ? [...zone.querySelectorAll(".card")] : [];
-      const next = visible[visible.indexOf(dragging) + 1];
-      const column = boardCards.filter((c) => c.status === zone.dataset.status && c.id !== id);
-      const position = next ? column.findIndex((c) => c.id === next.dataset.id) : column.length;
-      await api("PUT", `/api/cards/${id}`, {
-        date: currentDate,
-        status: zone.dataset.status,
-        position,
-      });
+      const patch = { date: currentDate, status: zone.dataset.status };
+      // A sorted view sets the order itself, so a drop there only changes the
+      // column and the saved manual order is left alone.
+      if (cardSort === "manual") {
+        const dragging = zone.querySelector(".card.dragging");
+        // Map the drop spot to a position in the FULL column (a category filter
+        // may be hiding cards): insert before the next visible card, or at the end.
+        const visible = dragging ? [...zone.querySelectorAll(".card")] : [];
+        const next = visible[visible.indexOf(dragging) + 1];
+        const column = boardCards.filter((c) => c.status === zone.dataset.status && c.id !== id);
+        patch.position = next ? column.findIndex((c) => c.id === next.dataset.id) : column.length;
+      }
+      await api("PUT", `/api/cards/${id}`, patch);
       await loadBoard();
     });
   });
@@ -559,7 +584,12 @@ async function generate() {
   setStatus("AI is generating cards… (a few seconds)", "loading");
   try {
     // The date lets the server tell the AI which categories this board already uses.
-    const { cards } = await api("POST", "/api/generate", { text, category, date: currentDate });
+    const { cards } = await api("POST", "/api/generate", {
+      text,
+      category,
+      date: currentDate,
+      model: $("#ai-model").value,
+    });
     if (!cards.length) {
       setStatus("AI couldn't generate any cards. Try describing your plan more clearly.", "error");
       return;
@@ -590,6 +620,7 @@ async function breakDownCard(card, btn) {
       title: card.title,
       description: card.description,
       category: card.category,
+      model: $("#ai-model").value,
     });
     if (!cards.length) {
       setStatus("AI couldn't break this card down. Try adding more detail to it first.", "error");
@@ -707,7 +738,11 @@ async function planMyDay() {
   setStatus("AI is planning your day… (a few seconds)", "loading");
   try {
     const categories = activeCatNames();
-    const plan = await api("POST", "/api/plan", { date: currentDate, categories });
+    const plan = await api("POST", "/api/plan", {
+      date: currentDate,
+      categories,
+      model: $("#ai-model").value,
+    });
     localStorage.setItem(FOCUS_KEY, JSON.stringify({ ...plan, date: currentDate, categories }));
     renderFocus();
     renderBoard(boardCards); // show the focus marks on the cards
@@ -983,6 +1018,18 @@ function init() {
     searchAllDays = e.target.checked;
     searchSavedDays();
   });
+
+  $("#sort-select").value = cardSort;
+  $("#sort-select").addEventListener("change", (e) => {
+    cardSort = e.target.value;
+    localStorage.setItem(SORT_KEY, cardSort);
+    renderBoard(boardCards);
+  });
+
+  const modelSelect = $("#ai-model");
+  const savedModel = localStorage.getItem(MODEL_KEY);
+  if ([...modelSelect.options].some((o) => o.value === savedModel)) modelSelect.value = savedModel;
+  modelSelect.addEventListener("change", () => localStorage.setItem(MODEL_KEY, modelSelect.value));
 
   $("#generate-btn").addEventListener("click", generate);
   $("#plan-day-btn").addEventListener("click", planMyDay);

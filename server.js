@@ -115,8 +115,11 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, searchCards(query));
   }
 
-  // POST /api/plan { date, categories? } -> AI focus suggestion for the day's
-  // open cards (nothing is saved). Categories limit the plan to those groups.
+  // The AI endpoints below also take an optional `model` ("haiku", "sonnet" or
+  // "opus"); lib/claude.js ignores anything else and uses the default.
+
+  // POST /api/plan { date, categories?, model? } -> AI focus suggestion for the
+  // day's open cards (nothing is saved). Categories limit the plan to those groups.
   if (method === "POST" && pathname === "/api/plan") {
     const body = await readBody(req);
     const date = resolveDate(body.date);
@@ -126,10 +129,10 @@ async function handleApi(req, res, url) {
       (c) => c.status !== "done" && (keys.size === 0 || keys.has(catKey(c.category)))
     );
     if (!open.length) return sendJson(res, 400, { error: "There are no open cards to plan." });
-    return sendJson(res, 200, await planDay(open));
+    return sendJson(res, 200, await planDay(open, body.model));
   }
 
-  // POST /api/generate { text, category?, date? } -> suggested cards (not saved)
+  // POST /api/generate { text, category?, date?, model? } -> suggested cards (not saved)
   // When a category is given, every generated card gets it; otherwise the AI
   // picks a category per card, preferring the ones the board already uses.
   if (method === "POST" && pathname === "/api/generate") {
@@ -141,11 +144,11 @@ async function handleApi(req, res, url) {
     for (const c of readBoard(resolveDate(body.date)).cards) {
       if (c.category && !existing.has(catKey(c.category))) existing.set(catKey(c.category), c.category);
     }
-    const cards = await generateCards(text, category, [...existing.values()]);
+    const cards = await generateCards(text, category, [...existing.values()], body.model);
     return sendJson(res, 200, { cards });
   }
 
-  // POST /api/breakdown { title, description?, category? } -> subtask suggestions (not saved)
+  // POST /api/breakdown { title, description?, category?, model? } -> subtask suggestions (not saved)
   // The category is passed through so subtasks inherit the parent card's group.
   if (method === "POST" && pathname === "/api/breakdown") {
     const body = await readBody(req);
@@ -153,7 +156,7 @@ async function handleApi(req, res, url) {
     if (!title) return sendJson(res, 400, { error: "Please provide the card to break down." });
     const description = String(body.description || "").trim();
     const category = String(body.category || "").trim().slice(0, 40);
-    const cards = await breakdownCard(title, description, category);
+    const cards = await breakdownCard(title, description, category, body.model);
     return sendJson(res, 200, { cards });
   }
 
@@ -166,13 +169,14 @@ async function handleApi(req, res, url) {
     return sendJson(res, 201, { cards: created });
   }
 
-  // POST /api/cards { date, title, description, priority } -> save one manual card
+  // POST /api/cards { date, title, description, category, priority, status } -> save one manual card
   if (method === "POST" && pathname === "/api/cards") {
     const body = await readBody(req);
     const date = resolveDate(body.date);
     const card = addCard(date, {
       title: body.title,
       description: body.description,
+      category: body.category,
       priority: body.priority,
       status: body.status,
       source: "manual",
