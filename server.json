@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.qapitall/prompt2issue",
+  "title": "Prompt2Issue",
+  "description": "A local kanban board your Claude Code sessions can open, list and close issues on.",
+  "websiteUrl": "https://github.com/qapitall/Prompt2Issue#readme",
+  "repository": {
+    "url": "https://github.com/qapitall/Prompt2Issue",
+    "source": "github"
+  },
+  "version": "1.8.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "prompt2issue",
+      "version": "1.8.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "P2I_DATA_DIR",
+          "description": "Folder that holds the board (defaults to ~/.prompt2issue)",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}
