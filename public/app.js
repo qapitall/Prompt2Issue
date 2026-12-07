@@ -279,6 +279,7 @@ function renderCategoryChips() {
             }
           },
         }),
+        iconButton("pencil", `Manage ${cat.name}`, () => openProjectManager(cat.name)),
         iconButton("eyeOff", `Hide ${cat.name}`, () => setProjectHidden(cat.key, true))
       )
     );
@@ -302,18 +303,23 @@ function renderCategoryChips() {
           title: `Hidden: ${cat.open} open, ${cat.done} done. Click to show this project again.`,
           onClick: show,
         }),
+        iconButton("pencil", `Manage ${cat.name}`, () => openProjectManager(cat.name)),
         iconButton("eye", `Show ${cat.name}`, show)
       )
     );
   }
 }
 
-// A sidebar project with its hide/show button, which replaces the count on hover.
-function projectRow(item, toggle) {
+// A sidebar project with its buttons (manage, then hide/show), which take the
+// count's place on hover.
+function projectRow(item, manage, toggle) {
   const row = document.createElement("div");
   row.className = "project-row";
+  const actions = document.createElement("div");
+  actions.className = "project-actions";
   toggle.classList.add("project-toggle");
-  row.append(item, toggle);
+  actions.append(manage, toggle);
+  row.append(item, actions);
   return row;
 }
 
@@ -329,6 +335,142 @@ function setProjectHidden(key, hidden) {
   refreshCategories();
   renderBoard(boardCards);
   renderFocus();
+}
+
+// --- Manage a project: rename, merge or delete it on every day ---------------------
+
+let managedProject = null; // { name, key, todo, doing, done, days } from /api/projects
+let allProjects = [];
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const projectTotal = (p) => p.todo + p.doing + p.done;
+
+async function openProjectManager(name) {
+  closeMenu();
+  try {
+    ({ projects: allProjects } = await api("GET", "/api/projects"));
+  } catch (err) {
+    setStatus(err.message, "error");
+    return;
+  }
+  managedProject = allProjects.find((p) => p.key === catKey(name));
+  if (!managedProject) return;
+  const p = managedProject;
+  $("#project-modal-name").textContent = p.name;
+  $("#project-modal-dot").style.setProperty("--cat-h", catHue(p.name));
+  $("#project-stats").textContent = projectStatsText(p);
+  const options = $("#project-options");
+  options.innerHTML = "";
+  for (const other of allProjects.filter((x) => x.key !== p.key)) {
+    const opt = document.createElement("option");
+    opt.value = other.name;
+    options.appendChild(opt);
+  }
+  $("#project-name").value = p.name;
+  $("#delete-cards-label").textContent = `Delete its ${plural(projectTotal(p), "card")} on every day too`;
+  document.querySelector('input[name="project-delete-mode"][value="keep"]').checked = true;
+  $("#project-error").hidden = true;
+  updateProjectForm();
+  $("#project-modal").hidden = false;
+  $("#project-name").select();
+}
+
+function projectStatsText(p) {
+  return `${plural(projectTotal(p), "card")} on ${plural(p.days, "day")}: ${p.todo + p.doing} open, ${p.done} done.`;
+}
+
+// The rename button and the merge hint follow the typed name.
+function updateProjectForm() {
+  const p = managedProject;
+  const value = $("#project-name").value.trim();
+  const target = allProjects.find((x) => x.key === catKey(value) && x.key !== p.key);
+  const btn = $("#project-rename");
+  btn.disabled = !value || value === p.name;
+  btn.textContent = target ? `Merge into ${target.name}` : "Rename";
+  const hint = $("#project-merge-hint");
+  hint.hidden = !target;
+  if (target) {
+    hint.textContent = `${target.name} already exists, so the two become one project with ${plural(
+      projectTotal(target) + projectTotal(p),
+      "card"
+    )}.`;
+  }
+}
+
+function showProjectError(message) {
+  $("#project-error").textContent = message;
+  $("#project-error").hidden = false;
+}
+
+// The filter, folded groups and the Generate project field follow a project
+// that was renamed (to `to`) or deleted (`to` empty).
+function moveProjectKey(from, to, toName) {
+  if (selectedCats.delete(from)) {
+    if (to) selectedCats.add(to);
+    saveSelectedCats();
+  }
+  let folded = false;
+  for (const id of [...collapsedGroups]) {
+    const [status, key] = id.split("|");
+    if (key !== from) continue;
+    collapsedGroups.delete(id);
+    if (to) collapsedGroups.add(groupId(status, to));
+    folded = true;
+  }
+  if (folded) localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsedGroups]));
+  const input = $("#ai-category");
+  if (input.value.trim() && catKey(input.value.trim()) === from) {
+    input.value = toName || "";
+    autoAiCategory = input.value;
+  }
+}
+
+async function renameManagedProject() {
+  const p = managedProject;
+  const to = $("#project-name").value.trim();
+  if (!p || !to || to === p.name) return;
+  $("#project-rename").disabled = true;
+  try {
+    const result = await api("POST", "/api/projects/rename", { from: p.name, to });
+    moveProjectKey(p.key, catKey(result.name), result.name);
+    $("#project-modal").hidden = true;
+    setStatus(
+      result.merged
+        ? `Merged ${p.name} into ${result.name}: ${plural(result.cards, "card")} moved.`
+        : `Renamed ${p.name} to ${result.name} on ${plural(result.days, "day")}.`,
+      ""
+    );
+    await loadSettingsAndBoard();
+  } catch (err) {
+    showProjectError(err.message);
+    updateProjectForm();
+  }
+}
+
+async function deleteManagedProject() {
+  const p = managedProject;
+  if (!p) return;
+  const keepCards = document.querySelector('input[name="project-delete-mode"]:checked').value === "keep";
+  const cards = plural(projectTotal(p), "card");
+  const question = keepCards
+    ? `Delete the project ${p.name}? Its ${cards} stay on the board, without a project.`
+    : `Delete the project ${p.name} and its ${cards} on every day? This cannot be undone.`;
+  if (!confirm(question)) return;
+  try {
+    const result = await api("POST", "/api/projects/delete", { name: p.name, keepCards });
+    moveProjectKey(p.key, "");
+    $("#project-modal").hidden = true;
+    setStatus(
+      keepCards
+        ? `Deleted ${p.name}; its ${plural(result.cards, "card")} have no project now.`
+        : `Deleted ${p.name} and its ${plural(result.cards, "card")}.`,
+      ""
+    );
+    await loadSettingsAndBoard();
+    await loadHistory(); // a day may be gone
+  } catch (err) {
+    showProjectError(err.message);
+  }
 }
 
 // Cards saved into a hidden project leave the board at once; say where they went.
@@ -1436,7 +1578,7 @@ function closeMenu() {
 // (or the phone menu). n and / are ignored while typing in a field or with a
 // dialog open; Esc always works.
 
-const MODALS = ["#card-modal", "#preview-modal"];
+const MODALS = ["#card-modal", "#preview-modal", "#project-modal"];
 
 // Fields where a key press is text, not a shortcut. Checkboxes and buttons
 // take no text, so shortcuts still work while one of them has focus.
@@ -1575,6 +1717,13 @@ function init() {
   $("#preview-confirm").addEventListener("click", confirmPreview);
   $("#preview-cancel").addEventListener("click", () => ($("#preview-modal").hidden = true));
   $("#undo-btn").addEventListener("click", undoDelete);
+  $("#project-name").addEventListener("input", updateProjectForm);
+  $("#project-name").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !$("#project-rename").disabled) renameManagedProject();
+  });
+  $("#project-rename").addEventListener("click", renameManagedProject);
+  $("#project-delete").addEventListener("click", deleteManagedProject);
+  $("#project-cancel").addEventListener("click", () => ($("#project-modal").hidden = true));
   window.addEventListener("pagehide", flushPendingDeleteOnExit);
 
   // Cards may change outside this tab (e.g. an AI session using the MCP

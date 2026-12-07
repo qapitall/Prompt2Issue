@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   them, Plan my day leaves them out on the server, and the MCP
   `list_categories` tool marks them `hidden`. Opening a hidden project's card
   from the all-days search shows the project again.
+- Manage a project: a pencil button next to each project in the sidebar
+  opens a dialog with its card counts across all days. Rename the project on
+  every day, or type another project's name to merge the two; delete it on
+  every day, keeping its cards without a project or deleting them too.
+  Backed by `GET /api/projects` and `POST /api/projects/rename` /
+  `POST /api/projects/delete` (cards are kept unless `keepCards: false`),
+  and by the new MCP tools `rename_category` and `delete_category`.
 - Group by project: a toggle next to the Sort menu shows each column's cards
   under foldable project headings with card counts, in sidebar order with
   cards without a project last. Folded groups and the toggle are remembered.

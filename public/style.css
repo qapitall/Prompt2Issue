@@ -215,6 +215,19 @@ button {
   color: var(--hue);
 }
 
+/* Irreversible actions: a raised key in the negative colour */
+.btn.danger {
+  background: var(--secondary);
+  border-color: var(--btn-border);
+  color: var(--negative);
+  box-shadow: var(--btn-shadow);
+}
+
+.btn.danger:hover:not(:disabled) {
+  background: var(--pill-negative-bg);
+  border-color: var(--negative);
+}
+
 .btn:disabled {
   opacity: 0.55;
   cursor: default;
@@ -456,23 +469,28 @@ input::placeholder {
   color: var(--text);
 }
 
-.project-toggle {
+.project-actions {
   position: absolute;
   top: 0;
   bottom: 0;
   right: 4px;
-  width: 26px;
-  height: 26px;
-  margin: auto 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
   opacity: 0;
 }
 
-.project-toggle:hover {
+.project-actions .icon-btn {
+  width: 26px;
+  height: 26px;
+}
+
+.project-actions .icon-btn:hover {
   background: var(--control);
 }
 
-.project-row:hover .project-toggle,
-.project-row:focus-within .project-toggle {
+.project-row:hover .project-actions,
+.project-row:focus-within .project-actions {
   opacity: 1;
 }
 
@@ -1335,9 +1353,46 @@ button.category-badge:hover {
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
+}
+
+.modal-actions .spacer {
+  flex: 1;
+}
+
+/* Manage project */
+.project-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.field-note {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.delete-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  border: none;
+}
+
+.delete-options legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 500;
+}
+
+#project-error {
+  margin-top: 12px;
 }
 
 .preview-list {
@@ -1504,10 +1559,10 @@ button.category-badge:hover {
   }
 
   .project-row .nav-item {
-    padding-right: 40px;
+    padding-right: 68px;
   }
 
-  .project-toggle {
+  .project-actions {
     opacity: 1;
   }
 

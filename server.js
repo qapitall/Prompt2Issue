@@ -13,11 +13,14 @@ import {
   addCards,
   catKey,
   deleteCard,
+  deleteProject,
   isValidDate,
   listDates,
+  listProjects,
   openDay,
   readBoard,
   readSettings,
+  renameProject,
   searchCards,
   todayStr,
   updateCard,
@@ -120,6 +123,34 @@ async function handleApi(req, res, url) {
   if (method === "PUT" && pathname === "/api/settings") {
     const body = await readBody(req);
     return sendJson(res, 200, writeSettings(body));
+  }
+
+  // GET /api/projects -> every project on any day with its card counts
+  if (method === "GET" && pathname === "/api/projects") {
+    return sendJson(res, 200, { projects: listProjects() });
+  }
+
+  // POST /api/projects/rename { from, to } -> rename on every day; a `to`
+  // that names another project merges the two.
+  if (method === "POST" && pathname === "/api/projects/rename") {
+    const body = await readBody(req);
+    try {
+      return sendJson(res, 200, renameProject(body.from, body.to));
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  // POST /api/projects/delete { name, keepCards } -> delete on every day,
+  // keeping its cards without a project (the default) or, only with
+  // keepCards: false, deleting them too.
+  if (method === "POST" && pathname === "/api/projects/delete") {
+    const body = await readBody(req);
+    try {
+      return sendJson(res, 200, deleteProject(body.name, { keepCards: body.keepCards !== false }));
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
   }
 
   // GET /api/search?q=text -> matching cards across all saved days, newest first

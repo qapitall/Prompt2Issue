@@ -140,6 +140,11 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
   (cards without a project come last). Click a heading to fold it; folded
   groups and the setting are remembered. While grouped, dragging moves a card
   among its own project's cards — it never changes the card's project.
+- **Manage a project:** the pencil button next to a project in the sidebar
+  shows how many cards it has on how many days, and lets you rename it on
+  every day. Type the name of another project to merge the two. You can also
+  delete a project everywhere — keeping its cards without a project, or
+  deleting them too (asked for confirmation; this cannot be undone).
 - **Hide a project:** the eye button next to a project in the sidebar (shown
   on hover) hides it on every day — handy for a project you are not working
   on right now. Its cards stay saved but leave the board, the counts,
@@ -207,6 +212,8 @@ Claude Code settings.
 | `list_cards` | Cards by category, status (open by default) or text, past days included |
 | `create_cards` | Opens new issues on today's board |
 | `update_card` | Edits a card's title, description, priority, category or status |
+| `rename_category` | Renames a category on every day, or merges it into another one |
+| `delete_category` | Deletes a category on every day, keeping its cards (or, when asked, deleting them) |
 | `move_cards` | Moves cards to another column, e.g. finished issues to Done |
 
 Categories are treated as projects: a session reuses your project's existing

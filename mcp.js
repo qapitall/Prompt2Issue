@@ -16,10 +16,12 @@ import {
   addCards,
   allCards,
   catKey,
+  deleteProject,
   findCard,
   openDay,
   PRIORITIES,
   readSettings,
+  renameProject,
   STATUSES,
   todayStr,
   updateCard,
@@ -217,6 +219,40 @@ const TOOLS = [
         return { id, ok: true, title: card.title, status: card.status };
       });
       return { moved };
+    },
+  },
+  {
+    name: "rename_category",
+    description:
+      "Rename a category (project) on every day of the board. If `to` is another existing category (any casing), the two are merged into it. Only when the user asks for it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        from: { type: "string", description: "The category to rename (case-insensitive)." },
+        to: { type: "string", description: "Its new name, or an existing category to merge it into." },
+      },
+      required: ["from", "to"],
+    },
+    handler({ from, to }) {
+      today();
+      return renameProject(from, to);
+    },
+  },
+  {
+    name: "delete_category",
+    description:
+      "Delete a category (project) on every day of the board. By default its cards stay, without a category; with delete_cards: true they are deleted for good, which cannot be undone. Only when the user explicitly asks; confirm with them before deleting cards.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "The category to delete (case-insensitive)." },
+        delete_cards: { type: "boolean", description: "Also delete its cards. Default false." },
+      },
+      required: ["name"],
+    },
+    handler({ name, delete_cards = false }) {
+      today();
+      return deleteProject(name, { keepCards: delete_cards !== true });
     },
   },
 ];

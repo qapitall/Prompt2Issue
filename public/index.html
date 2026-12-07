@@ -245,6 +245,34 @@
       </div>
     </div>
 
+    <!-- Manage a project: rename, merge or delete it on every day -->
+    <div class="modal-overlay" id="project-modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
+        <h2 id="project-modal-title" class="project-title">
+          <span id="project-modal-dot" class="project-dot"></span>
+          <span id="project-modal-name"></span>
+        </h2>
+        <p id="project-stats" class="modal-hint"></p>
+        <label
+          >Name<input type="text" id="project-name" class="field" list="project-options" maxlength="40" autocomplete="off"
+        /></label>
+        <datalist id="project-options"></datalist>
+        <p id="project-merge-hint" class="field-note" hidden></p>
+        <fieldset class="delete-options">
+          <legend>When deleting the project</legend>
+          <label class="check"><input type="radio" name="project-delete-mode" value="keep" checked /> Keep its cards, without a project</label>
+          <label class="check"><input type="radio" name="project-delete-mode" value="delete" /> <span id="delete-cards-label">Delete its cards on every day too</span></label>
+        </fieldset>
+        <p id="project-error" class="status error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button id="project-delete" class="btn danger" type="button">Delete project</button>
+          <span class="spacer"></span>
+          <button id="project-cancel" class="btn ghost" type="button">Close</button>
+          <button id="project-rename" class="btn primary" type="button">Rename</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Shown for a few seconds after a card is deleted -->
     <div id="undo-toast" class="toast" role="status" hidden>
       <span id="undo-text" class="toast-text"></span>
