@@ -12,7 +12,7 @@ Write something like _"today I want to finish the API docs and fix the login
 bug"_, and Prompt2Issue creates kanban cards for it. You can also add and edit
 cards by hand. Each day's plan is saved so you can look back.
 
-![Demo: type a plan, review the AI's cards, complete one, switch to dark mode and filter by project](docs/demo.gif)
+![Demo: type a plan, review the AI's cards and their tags, complete one, switch to dark mode, then filter by project and by tag](docs/demo.gif)
 
 > The UI is in English. Write your plan in any language — cards are created in
 > that same language (write in Turkish, get Turkish cards).
@@ -29,6 +29,8 @@ cards by hand. Each day's plan is saved so you can look back.
   `node server.js`.
 - **Made for daily use.** Unfinished work rolls over to the next day, AI can
   suggest what to focus on, and every past day stays searchable.
+- **Organized by project.** Filter, group, tag and hide projects, rename or
+  merge them across every day, and see how each one is moving along.
 - **Works with your AI sessions.** A built-in MCP server lets any Claude Code
   session open issues on your board — and move them to Done once the work is
   finished.
@@ -113,9 +115,9 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
   planned. Click a title to jump to its card.
 - **Copy the day as Markdown:** **Copy as Markdown** puts the day's cards on
   the clipboard as a checklist under **To do / In progress / Done** headings,
-  in board order, with done cards ticked and the project in parentheses —
-  ready to paste into a standup message or a journal. With a project filter
-  selected, only those projects are copied.
+  in board order, with done cards ticked, the project in parentheses and the
+  tags as `#tags` — ready to paste into a standup message or a journal. With a
+  project or tag filter on, only those cards are copied.
 - **Complete with one click:** the check button on a card marks it as Done.
 - **Delete with undo:** the trash button removes a card right away and shows
   an **Undo** button for 5 seconds; Undo brings the card back exactly where
@@ -165,8 +167,8 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
   **Hidden projects** below the list; click one to show it again. Hidden
   projects are saved with the board (`data/settings.json`), so every browser
   shares them and AI sessions see them marked as paused.
-- **Find cards:** type in the search box to match card titles and descriptions
-  as you type. Tick **All days** to search every saved day as well; click a
+- **Find cards:** type in the search box to match card titles, descriptions
+  and tags as you type. Tick **All days** to search every saved day as well; click a
   result to open that day with the card highlighted.
 - **Carry-over:** when you open a new day, unfinished cards from your most
   recent day move forward automatically. A small **Nd** mark shows how many days
