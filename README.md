@@ -135,6 +135,11 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
   button or **Generate cards** — go into it (picking a project fills the
   project field next to **Generate cards**, replacing what was typed there),
   and **Plan my day** only plans the selected projects.
+- **Group by project:** tick **Group by project** next to the Sort menu to
+  show each column's cards under project headings with their card count
+  (cards without a project come last). Click a heading to fold it; folded
+  groups and the setting are remembered. While grouped, dragging moves a card
+  among its own project's cards — it never changes the card's project.
 - **Hide a project:** the eye button next to a project in the sidebar (shown
   on hover) hides it on every day — handy for a project you are not working
   on right now. Its cards stay saved but leave the board, the counts,

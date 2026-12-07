@@ -44,6 +44,14 @@ let cardSort = Object.hasOwn(SORTS, localStorage.getItem(SORT_KEY))
   ? localStorage.getItem(SORT_KEY)
   : "manual";
 
+// Group by project: each column shows its cards under foldable project
+// headings. Folded groups are remembered per column ("todo|alpha").
+const GROUP_KEY = "groupByProject";
+const COLLAPSED_KEY = "collapsedGroups";
+let groupByProject = localStorage.getItem(GROUP_KEY) === "1";
+let collapsedGroups = loadKeySet(COLLAPSED_KEY);
+const groupId = (status, key) => `${status}|${key}`;
+
 // The AI model picked next to Generate cards is used for every AI action
 // (generate, break down, plan my day) and remembered across reloads.
 const MODEL_KEY = "aiModel";
@@ -396,11 +404,79 @@ function renderBoard(cards) {
       container.appendChild(hint);
     }
     const focus = focusOrder();
-    for (const card of inColumn) container.appendChild(renderCard(card, focus.get(card.id)));
+    if (groupByProject) {
+      for (const group of projectGroups(inColumn)) {
+        container.appendChild(renderGroup(status, group, focus));
+      }
+    } else {
+      for (const card of inColumn) container.appendChild(renderCard(card, focus.get(card.id)));
+    }
     const count = document.querySelector(`.column-count[data-status="${status}"]`);
     if (count) count.textContent = inColumn.length;
   }
   renderDayHead();
+}
+
+// A column's cards split by project, keeping their order inside each group.
+// Groups follow the sidebar's (alphabetical) order; cards without a project
+// come last.
+function projectGroups(cards) {
+  const groups = new Map();
+  for (const card of cards) {
+    const key = catKey(card.category);
+    if (!groups.has(key)) groups.set(key, { key, name: card.category || "No project", cards: [] });
+    groups.get(key).cards.push(card);
+  }
+  return [...groups.values()].sort(
+    (a, b) => (a.key === "") - (b.key === "") || a.name.localeCompare(b.name, "tr")
+  );
+}
+
+function renderGroup(status, group, focus) {
+  const id = groupId(status, group.key);
+  const open = !collapsedGroups.has(id);
+  const section = document.createElement("section");
+  section.className = "card-group";
+
+  const head = document.createElement("button");
+  head.type = "button";
+  head.className = "group-head";
+  head.setAttribute("aria-expanded", String(open));
+  head.title = open ? "Fold this project" : "Unfold this project";
+  const chevron = icon("chevron");
+  chevron.classList.add("group-chevron");
+  const dot = document.createElement("span");
+  dot.className = group.key ? "project-dot" : "project-dot all";
+  if (group.key) dot.style.setProperty("--cat-h", catHue(group.name));
+  const name = document.createElement("span");
+  name.className = "group-name";
+  name.textContent = group.name;
+  const count = document.createElement("span");
+  count.className = "group-count";
+  count.textContent = group.cards.length;
+  head.append(chevron, dot, name, count);
+  head.addEventListener("click", () => {
+    if (open) collapsedGroups.add(id);
+    else collapsedGroups.delete(id);
+    localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsedGroups]));
+    renderBoard(boardCards);
+  });
+  section.appendChild(head);
+
+  if (open) {
+    const list = document.createElement("div");
+    list.className = "group-cards";
+    for (const card of group.cards) list.appendChild(renderCard(card, focus.get(card.id)));
+    section.appendChild(list);
+  }
+  return section;
+}
+
+// Unfold the group a card sits in, so it can be shown.
+function unfoldCardGroup(card) {
+  if (!groupByProject || !collapsedGroups.delete(groupId(card.status, catKey(card.category)))) return;
+  localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsedGroups]));
+  renderBoard(boardCards);
 }
 
 // Position (1-based) of each card in today's focus plan, if one is showing.
@@ -539,6 +615,7 @@ function renderCard(card, focusRank) {
   el.className = card.status === "done" ? "card done" : "card";
   el.draggable = true;
   el.dataset.id = card.id;
+  el.dataset.cat = catKey(card.category);
   el.dataset.priority = card.priority;
 
   const title = document.createElement("p");
@@ -673,9 +750,9 @@ function renderDayHead() {
 
 // --- Drag & drop: reorder within a column and move across columns ------------
 
-// The card (below the pointer) that the dragged card should be inserted before.
-function getDragAfterElement(zone, y) {
-  const others = [...zone.querySelectorAll(".card:not(.dragging)")];
+// The card (below the pointer) that the dragged card should be inserted before,
+// among `others`.
+function getDragAfterElement(others, y) {
   let closest = { offset: -Infinity, element: null };
   for (const child of others) {
     const box = child.getBoundingClientRect();
@@ -695,8 +772,14 @@ function wireDragAndDrop() {
       zone.querySelector(".empty-hint")?.remove();
       // Move the card in the DOM as it is dragged, so the user sees the
       // exact spot it will land in — within this column or another one.
-      const after = getDragAfterElement(zone, e.clientY);
-      if (after) zone.insertBefore(dragging, after);
+      // Grouped by project, a card only moves among its own project's cards
+      // (dragging never changes its project); with none in this column it
+      // waits at the end.
+      let others = [...zone.querySelectorAll(".card:not(.dragging)")];
+      if (groupByProject) others = others.filter((c) => c.dataset.cat === dragging.dataset.cat);
+      const after = getDragAfterElement(others, e.clientY);
+      if (after) after.before(dragging);
+      else if (groupByProject && others.length) others.at(-1).after(dragging);
       else zone.appendChild(dragging);
     });
     zone.addEventListener("dragleave", () => zone.classList.remove("drag-over"));
@@ -711,12 +794,16 @@ function wireDragAndDrop() {
       // column and the saved manual order is left alone.
       if (cardSort === "manual") {
         const dragging = zone.querySelector(".card.dragging");
-        // Map the drop spot to a position in the FULL column (a category filter
-        // may be hiding cards): insert before the next visible card, or at the end.
-        const visible = dragging ? [...zone.querySelectorAll(".card")] : [];
-        const next = visible[visible.indexOf(dragging) + 1];
+        // Map the drop spot to a position in the FULL column (a filter or a
+        // folded group may be hiding cards): right before the next card next
+        // to it, else right after the previous one, else at the end.
+        const siblings = dragging ? [...dragging.parentNode.querySelectorAll(":scope > .card")] : [];
+        const i = siblings.indexOf(dragging);
+        const next = siblings[i + 1];
+        const prev = siblings[i - 1];
         const column = boardCards.filter((c) => c.status === zone.dataset.status && c.id !== id);
-        patch.position = next ? column.findIndex((c) => c.id === next.dataset.id) : column.length;
+        const indexOf = (el) => column.findIndex((c) => c.id === el.dataset.id);
+        patch.position = next ? indexOf(next) : prev ? indexOf(prev) + 1 : column.length;
       }
       await api("PUT", `/api/cards/${id}`, patch);
       await loadBoard();
@@ -1063,6 +1150,8 @@ function renderFocus() {
 // the card, the filters are cleared first.
 function highlightCard(id) {
   const find = () => document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  const card = boardCards.find((c) => c.id === id);
+  if (card && !find()) unfoldCardGroup(card);
   let el = find();
   if (!el && boardCards.some((c) => c.id === id)) {
     clearFilters();
@@ -1406,6 +1495,13 @@ function init() {
   $("#search-all-days").addEventListener("change", (e) => {
     searchAllDays = e.target.checked;
     searchSavedDays();
+  });
+
+  $("#group-toggle").checked = groupByProject;
+  $("#group-toggle").addEventListener("change", (e) => {
+    groupByProject = e.target.checked;
+    localStorage.setItem(GROUP_KEY, groupByProject ? "1" : "0");
+    renderBoard(boardCards);
   });
 
   $("#sort-select").value = cardSort;

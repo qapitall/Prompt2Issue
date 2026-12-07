@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hidden projects are listed under a folded **Hidden projects** section,
   where a click shows them again. Remembered in the browser. Opening a hidden
   project's card from the all-days search shows the project again.
+- Group by project: a toggle next to the Sort menu shows each column's cards
+  under foldable project headings with card counts, in sidebar order with
+  cards without a project last. Folded groups and the toggle are remembered.
+  Dragging keeps a card among its own project's cards; jumping to a card
+  (Plan my day, search) unfolds its group.
 - Cards added by hand stand out: a bar on the left edge and a **Manual**
   mark, next to the existing **AI** mark on AI-made cards.
 - Formatted card descriptions: bullet and numbered lists, **bold**, *italic*,

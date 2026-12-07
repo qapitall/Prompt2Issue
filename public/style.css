@@ -741,6 +741,15 @@ input::placeholder {
   margin: 24px 0 var(--gap);
 }
 
+/* Group by and Sort sit together at the right end of the row */
+.group-by {
+  margin-left: auto;
+}
+
+.group-by + .sort-by {
+  margin-left: 0;
+}
+
 .sort-by {
   display: inline-flex;
   align-items: center;
@@ -877,6 +886,69 @@ input::placeholder {
   gap: 8px;
   min-height: 64px;
   border-radius: var(--radius-card);
+}
+
+/* Group by project: foldable project headings inside a column */
+.card-group,
+.group-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-group + .card-group {
+  margin-top: 6px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.group-head:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.group-head .project-dot {
+  margin: 0 2px;
+}
+
+.group-chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.group-head[aria-expanded="true"] .group-chevron {
+  transform: rotate(90deg);
+}
+
+.group-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-count {
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .cards.drag-over {
