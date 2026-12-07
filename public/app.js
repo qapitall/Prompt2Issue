@@ -1501,6 +1501,7 @@ function clearFilters() {
 // and the sort apply, the search text does not. Empty columns are left out.
 function dayAsMarkdown() {
   const scope = activeCatNames();
+  if (tagFilter) scope.push(`#${tagFilterName}`);
   const lines = [`# ${currentDate}${scope.length ? ` · ${scope.join(", ")}` : ""}`];
   let count = 0;
   for (const [status, label] of Object.entries(STATUS_LABELS)) {

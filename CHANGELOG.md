@@ -35,7 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   milestone or area such as `H2`, `physics`), edited in the card editor and
   the AI preview. They show as `#chips`; clicking one, or a tag in the new
   sidebar **Tags** list with card counts, filters the board (also applied to
-  Copy as Markdown, which lists them as `#tags`). Search matches tags. The AI
+  Copy as Markdown, which lists them as `#tags` and names the tag filter in
+  its heading). Search matches tags. The AI
   suggests tags for generated cards, reusing the board's, and breakdown
   subtasks inherit them. A `[H2/physics]` title prefix becomes the tags `H2`
   and `physics` whenever a card is saved, and existing prefixes are moved into
