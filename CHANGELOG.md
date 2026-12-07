@@ -16,9 +16,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Search across days: tick **All days** next to the search box to search every
   saved day. Results show the date and status, and clicking one opens that day
   with the card highlighted.
+- MCP server (`mcp.js`, no dependencies): AI sessions such as Claude Code can
+  list categories and cards, open new issues, edit cards and move them between
+  columns (for example, mark finished issues as done). `node mcp.js --install`
+  registers it for every Claude Code session; `--config` prints the snippet
+  for other MCP clients.
+- Category chips replace the category dropdown: each category shows its own
+  color and open-card count. Click for one category, Ctrl+click to combine
+  several, or click a card's category badge. The selection is remembered.
+- With one category selected, new cards from `+` and **Generate cards** go into
+  it, and **Plan my day** plans only the selected categories.
+- `P2I_DATA_DIR` keeps the board in another folder.
+- The board refreshes when its tab regains focus, so changes made through the
+  MCP server show up.
 
 ### Changed
-- README: one-line pitch, badges, a short "Why" list, and the new features.
+- When AI picks categories, it reuses the ones already on the board instead of
+  inventing near-duplicates, and is no longer limited to one lowercase word.
+- README: one-line pitch, badges, a short "Why" list, MCP setup, and the new
+  features.
 
 ### Fixed
 - Case-insensitive matching treated capital "I" as the Turkish dotless "ı",

@@ -27,6 +27,9 @@ cards by hand. Each day's plan is saved so you can look back.
   `node server.js`.
 - **Made for daily use.** Unfinished work rolls over to the next day, AI can
   suggest what to focus on, and every past day stays searchable.
+- **Works with your AI sessions.** A built-in MCP server lets any Claude Code
+  session open issues on your board — and move them to Done once the work is
+  finished.
 
 ## Screenshots
 
@@ -89,25 +92,79 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
     where you can edit, remove, then confirm the suggested cards.
   - Uncheck it to add the generated cards straight to the board.
   - Type a category next to the button to put every generated card in it;
-    leave it empty and the AI picks one per card.
+    leave it empty and the AI picks one per card, reusing the categories
+    already on your board where they fit.
 - **Break a card into steps:** the 🧩 button on a card asks the AI to split it
   into 2-4 smaller subtasks, shown in the same preview before they are added.
 - **Plan your day:** **Plan my day** asks the AI to pick 3-5 of your open cards
   to focus on, in order, with a one-line reason for each. The suggestion appears
   in a small panel — no cards are created or changed. With a category filter
-  selected, only that category is planned. Click a title to jump to its card.
+  selected, only those categories are planned. Click a title to jump to its card.
 - **Complete with one click:** the ✓ button marks a card as Done.
 - **Move cards:** drag them between the **To Do / In Progress / Done** columns,
   or reorder them within a column — the order is saved.
-- **Find cards:** filter the board by category, or type in the search box to
-  match card titles and descriptions as you type. Tick **All days** to search
-  every saved day as well; click a result to open that day with the card
-  highlighted.
+- **Filter by category:** each category (for example, a project) gets a chip
+  above the board with its own color and open-card count. Click a chip to show
+  only that category (click it again for all), or Ctrl+click to combine
+  several; clicking a card's category badge works the same way. The selection
+  is remembered. While a single category is selected, new cards — from the `+`
+  button or **Generate cards** — go into it, and **Plan my day** only plans
+  the selected categories.
+- **Find cards:** type in the search box to match card titles and descriptions
+  as you type. Tick **All days** to search every saved day as well; click a
+  result to open that day with the card highlighted.
 - **Carry-over:** when you open a new day, unfinished cards from your most
   recent day move forward automatically. A **↻ Nd** badge shows how many days a
   card has been on the board. Finished cards stay in the day you completed them.
 - **History:** pick a date or use the **Past days…** dropdown to revisit a
   previous day's plan.
+
+## Use it from your AI sessions (MCP)
+
+Prompt2Issue includes a small [MCP](https://modelcontextprotocol.io) server
+(`mcp.js`, no dependencies), so an AI coding session can work with your board
+directly. In any Claude Code session, say things like _"open issues for this
+project"_ or _"are this project's issues done?"_ — the session adds cards to
+your board, or checks the open ones against the code and moves the finished
+ones to Done.
+
+**Setup (once):** from the Prompt2Issue folder, run
+
+```bash
+node mcp.js --install
+```
+
+That registers the server for every Claude Code session, with the right path
+filled in. Run it again if you move the folder; `node mcp.js --uninstall`
+removes it. For other MCP clients (Claude Desktop, Cursor, …),
+`node mcp.js --config` prints the snippet to paste into their config.
+
+**Usage:** open a new Claude Code session in any project and just ask — in any
+language:
+
+- _"Open issues for this project: fix the login bug, write the API docs."_
+- _"What's left on this project?"_
+- _"Are this project's issues done? Move the finished ones to Done."_
+- _"Mark the login bug as in progress."_
+
+The session uses the project's folder name to find its category on the board,
+and asks before moving cards it is not sure about. Claude Code asks for
+permission the first time each tool runs; pick "don't ask again", or allow them
+all at once by adding `"mcp__prompt2issue"` to `permissions.allow` in your
+Claude Code settings.
+
+| Tool | What it does |
+| --- | --- |
+| `list_categories` | Categories (projects) with their To Do / In Progress / Done counts |
+| `list_cards` | Cards by category, status (open by default) or text, past days included |
+| `create_cards` | Opens new issues on today's board |
+| `update_card` | Edits a card's title, description, priority, category or status |
+| `move_cards` | Moves cards to another column, e.g. finished issues to Done |
+
+Categories are treated as projects: a session reuses your project's existing
+category instead of starting a new one. The MCP server reads and writes the same
+`data/` files, so the web app does not need to be running, and an open board
+refreshes when you switch back to its tab.
 
 ## Data & privacy
 
@@ -116,10 +173,14 @@ JSON you can back up or edit. The `data/` directory is git-ignored, so your
 personal plans are never committed. The latest **Plan my day** suggestion is
 kept only in your browser's local storage.
 
+To keep the board in another folder, set `P2I_DATA_DIR` — for both
+`node server.js` and `mcp.js` (in an MCP client config, add it under `env`).
+
 ## Tech
 
 Zero-dependency Node.js: the built-in `http`, `fs`, and `child_process` modules
-serve a static vanilla-JS frontend and a small JSON API. No build step.
+serve a static vanilla-JS frontend and a small JSON API, and `mcp.js` speaks
+MCP over stdio. No build step.
 
 ## License
 
