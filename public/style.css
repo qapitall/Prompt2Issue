@@ -1025,6 +1025,45 @@ button.category-badge:hover {
 
 /* --- Modals: the only things that float -------------------------------------- */
 
+/* Undo toast after deleting a card */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--float-shadow);
+  transform: translateX(-50%);
+  animation: toast-in 0.15s ease-out;
+}
+
+.toast-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toast .btn {
+  flex-shrink: 0;
+  height: 32px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;

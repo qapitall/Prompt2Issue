@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI model picker next to **Generate cards**: Haiku (default), Sonnet or Opus.
   The choice is remembered and used for Generate cards, Break down and Plan my
   day. The API endpoints take an optional `model`.
+- Undo after deleting a card: the card leaves the board at once and a toast
+  offers **Undo** for 5 seconds, which brings it back with the same id and
+  position. The card is only deleted when the toast goes away, replacing the
+  confirmation dialog.
 
 ### Changed
 - The AI calls use the Claude Code CLI model aliases (`haiku`, `sonnet`,

@@ -107,6 +107,9 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
   created or changed. With a project filter selected, only those projects are
   planned. Click a title to jump to its card.
 - **Complete with one click:** the check button on a card marks it as Done.
+- **Delete with undo:** the trash button removes a card right away and shows
+  an **Undo** button for 5 seconds; Undo brings the card back exactly where
+  it was.
 - **Move cards:** drag them between the **To do / In progress / Done** columns,
   or reorder them within a column — the order is saved.
 - **Sort cards:** the **Sort** menu next to the search box orders every column

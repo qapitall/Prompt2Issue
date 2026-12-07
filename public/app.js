@@ -113,7 +113,8 @@ function iconButton(name, label, onClick) {
 
 async function loadBoard() {
   const data = await api("GET", `/api/board?date=${currentDate}`);
-  boardCards = data.cards || [];
+  // Cards waiting to be deleted (see removeCard) stay off the board.
+  boardCards = (data.cards || []).filter((c) => !hiddenIds.has(c.id));
   refreshCategories();
   renderBoard(boardCards);
   renderFocus();
@@ -392,7 +393,7 @@ function renderCard(card, focusRank) {
     });
     actions.append(splitBtn, doneBtn);
   }
-  actions.append(iconButton("trash", "Delete", () => removeCard(card.id)));
+  actions.append(iconButton("trash", "Delete", () => removeCard(card)));
   footer.appendChild(actions);
 
   el.appendChild(footer);
@@ -555,10 +556,65 @@ async function saveCardFromEditor() {
   await loadBoard();
 }
 
-async function removeCard(id) {
-  if (!confirm("Delete this card?")) return;
-  await api("DELETE", `/api/cards/${id}?date=${currentDate}`);
-  await loadBoard();
+// --- Delete with undo ----------------------------------------------------------
+// A deleted card leaves the board at once and a toast offers Undo for a few
+// seconds; only then is the DELETE sent. Undo just cancels the timer, so the
+// card never left the server and comes back with the same id and position.
+
+const UNDO_MS = 5000;
+// The card the toast can still bring back: { id, date, timer }.
+let pendingDelete = null;
+// Cards kept off the board until their DELETE has gone through, so a board
+// refresh in the meantime does not show them again.
+const hiddenIds = new Set();
+
+function removeCard(card) {
+  // Deleting a second card commits the first one right away.
+  flushPendingDelete();
+  hiddenIds.add(card.id);
+  pendingDelete = { id: card.id, date: currentDate, timer: setTimeout(flushPendingDelete, UNDO_MS) };
+  $("#undo-text").textContent = `Deleted “${card.title}”`;
+  $("#undo-toast").hidden = false;
+
+  boardCards = boardCards.filter((c) => c.id !== card.id);
+  refreshCategories();
+  renderBoard(boardCards);
+  renderFocus();
+}
+
+function undoDelete() {
+  if (!pendingDelete) return;
+  clearTimeout(pendingDelete.timer);
+  hiddenIds.delete(pendingDelete.id);
+  pendingDelete = null;
+  $("#undo-toast").hidden = true;
+  loadBoard();
+}
+
+async function flushPendingDelete() {
+  if (!pendingDelete) return;
+  const { id, date, timer } = pendingDelete;
+  clearTimeout(timer);
+  pendingDelete = null;
+  $("#undo-toast").hidden = true;
+  try {
+    await api("DELETE", `/api/cards/${id}?date=${date}`);
+    hiddenIds.delete(id);
+  } catch (err) {
+    // The card is still saved: show it again and say why.
+    hiddenIds.delete(id);
+    setStatus(`Could not delete the card: ${err.message}`, "error");
+    loadBoard();
+  }
+}
+
+// Closing or reloading the page while the toast is up still deletes the card.
+function flushPendingDeleteOnExit() {
+  if (!pendingDelete) return;
+  const { id, date, timer } = pendingDelete;
+  clearTimeout(timer);
+  pendingDelete = null;
+  fetch(`/api/cards/${id}?date=${date}`, { method: "DELETE", keepalive: true });
 }
 
 // --- AI generation -----------------------------------------------------------
@@ -854,6 +910,7 @@ function renderSearchResults(results, truncated) {
   panel.appendChild(head);
 
   for (const { date, card } of results) {
+    if (hiddenIds.has(card.id)) continue; // being deleted
     const row = document.createElement("button");
     row.type = "button";
     row.className = "search-result";
@@ -1058,6 +1115,8 @@ function init() {
   $("#card-cancel").addEventListener("click", () => ($("#card-modal").hidden = true));
   $("#preview-confirm").addEventListener("click", confirmPreview);
   $("#preview-cancel").addEventListener("click", () => ($("#preview-modal").hidden = true));
+  $("#undo-btn").addEventListener("click", undoDelete);
+  window.addEventListener("pagehide", flushPendingDeleteOnExit);
 
   // Cards may change outside this tab (e.g. an AI session using the MCP
   // server), so refresh whenever the window comes back into focus.
