@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-07
+
+### Changed
+- The README now leads with the MCP workflow: Claude Code sessions open
+  issues on the board and later move the finished ones to Done, shown in a
+  new demo recorded from real sessions. The npx commands sit right under the
+  intro, followed by planning in plain words.
+
 ## [1.8.0] - 2026-12-07
 
 ### Added
@@ -215,7 +223,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   editing, and AI card generation from plain-language plans via the Claude
   Code CLI.
 
-[Unreleased]: https://github.com/qapitall/Prompt2Issue/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/qapitall/Prompt2Issue/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/qapitall/Prompt2Issue/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/qapitall/Prompt2Issue/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/qapitall/Prompt2Issue/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/qapitall/Prompt2Issue/compare/v1.5.0...v1.6.0

@@ -8,13 +8,13 @@
     "url": "https://github.com/qapitall/Prompt2Issue",
     "source": "github"
   },
-  "version": "1.8.0",
+  "version": "1.8.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "prompt2issue",
-      "version": "1.8.0",
+      "version": "1.8.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
