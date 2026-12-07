@@ -118,15 +118,20 @@ async function handleApi(req, res, url) {
   // The AI endpoints below also take an optional `model` ("haiku", "sonnet" or
   // "opus"); lib/claude.js ignores anything else and uses the default.
 
-  // POST /api/plan { date, categories?, model? } -> AI focus suggestion for the
-  // day's open cards (nothing is saved). Categories limit the plan to those groups.
+  // POST /api/plan { date, categories?, exclude?, model? } -> AI focus
+  // suggestion for the day's open cards (nothing is saved). Categories limit
+  // the plan to those groups; excluded ones (hidden projects) are left out.
   if (method === "POST" && pathname === "/api/plan") {
     const body = await readBody(req);
     const date = resolveDate(body.date);
-    const wanted = Array.isArray(body.categories) ? body.categories : [body.category];
-    const keys = new Set(wanted.filter(Boolean).map((c) => catKey(String(c).trim())));
+    const toKeys = (list) => new Set(list.filter(Boolean).map((c) => catKey(String(c).trim())));
+    const keys = toKeys(Array.isArray(body.categories) ? body.categories : [body.category]);
+    const excluded = toKeys(Array.isArray(body.exclude) ? body.exclude : []);
     const open = readBoard(date).cards.filter(
-      (c) => c.status !== "done" && (keys.size === 0 || keys.has(catKey(c.category)))
+      (c) =>
+        c.status !== "done" &&
+        (keys.size === 0 || keys.has(catKey(c.category))) &&
+        !(c.category && excluded.has(catKey(c.category)))
     );
     if (!open.length) return sendJson(res, 400, { error: "There are no open cards to plan." });
     return sendJson(res, 200, await planDay(open, body.model));

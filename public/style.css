@@ -446,6 +446,74 @@ input::placeholder {
   box-shadow: inset 0 0 0 1.5px var(--muted);
 }
 
+/* A project with its hide/show button, which takes the count's place on hover */
+.project-row {
+  position: relative;
+}
+
+.project-row:hover .nav-item:not(.active) {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.project-toggle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  margin: auto 0;
+  opacity: 0;
+}
+
+.project-toggle:hover {
+  background: var(--control);
+}
+
+.project-row:hover .project-toggle,
+.project-row:focus-within .project-toggle {
+  opacity: 1;
+}
+
+.project-row:hover .nav-count,
+.project-row:focus-within .nav-count {
+  visibility: hidden;
+}
+
+/* Hidden (paused) projects, folded under the list */
+.hidden-projects {
+  margin-top: 6px;
+}
+
+.hidden-projects > summary {
+  list-style: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.hidden-projects > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hidden-projects .chevron {
+  display: inline-flex;
+  transition: transform 0.15s ease;
+}
+
+.hidden-projects[open] .chevron {
+  transform: rotate(90deg);
+}
+
+.hidden-projects .nav-list {
+  margin-top: 2px;
+}
+
+.hidden-projects .project-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px hsl(var(--cat-h, 0) 60% 52%);
+}
+
 .nav-hint {
   margin: 6px 10px 0;
   font-size: 12px;
@@ -1276,10 +1344,22 @@ button.category-badge:hover {
   }
 }
 
-/* Ctrl+click needs a keyboard */
+/* Ctrl+click needs a keyboard; without hover the hide buttons always show */
 @media (hover: none) {
   .nav-hint.combine {
     display: none;
+  }
+
+  .project-row .nav-item {
+    padding-right: 40px;
+  }
+
+  .project-toggle {
+    opacity: 1;
+  }
+
+  .project-row:focus-within .nav-count {
+    visibility: visible;
   }
 }
 

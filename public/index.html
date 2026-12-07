@@ -41,6 +41,15 @@
           <h2 class="nav-label">Projects</h2>
           <div id="category-chips" class="nav-list" role="group" aria-label="Filter by project"></div>
           <p class="nav-hint combine">Ctrl+click to combine projects.</p>
+          <!-- Hidden (paused) projects: off the board until shown again -->
+          <details id="hidden-projects" class="hidden-projects" hidden>
+            <summary class="nav-item" data-icon="eyeOff">
+              <span class="nav-text">Hidden projects</span>
+              <span id="hidden-count" class="nav-count"></span>
+              <span class="chevron" data-icon="chevron"></span>
+            </summary>
+            <div id="hidden-chips" class="nav-list" role="group" aria-label="Hidden projects"></div>
+          </details>
         </section>
 
         <section class="nav-group">

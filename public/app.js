@@ -16,9 +16,16 @@ let textFilter = "";
 // board being shown (empty = show all), so a selection made on another day
 // never hides everything. `boardCats` lists this board's categories.
 const CATEGORY_FILTER_KEY = "categoryFilter";
-let selectedCats = loadSelectedCats();
+let selectedCats = loadKeySet(CATEGORY_FILTER_KEY);
 let activeKeys = new Set();
 let boardCats = [];
+// Hidden (paused) projects, by category key, on every day. Their cards stay
+// saved but leave the board, its counts, the export and Plan my day until the
+// project is shown again from "Hidden projects" in the sidebar. Remembered.
+const HIDDEN_KEY = "hiddenProjects";
+let hiddenCats = loadKeySet(HIDDEN_KEY);
+const isHiddenCard = (c) => Boolean(c.category) && hiddenCats.has(catKey(c.category));
+const shownCards = () => boardCards.filter((c) => !isHiddenCard(c));
 // When true, the search box also looks through every saved day.
 let searchAllDays = false;
 
@@ -83,6 +90,10 @@ const ICONS = {
   repeat: '<path d="M17 3.5l3 3-3 3"/><path d="M4 11.5v-1a4 4 0 0 1 4-4h12"/><path d="M7 20.5l-3-3 3-3"/><path d="M20 12.5v1a4 4 0 0 1-4 4H4"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
   moon: '<path d="M20.5 14A8.5 8.5 0 1 1 10 3.5a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  eyeOff:
+    '<path d="M10.5 5.6c.5-.1 1-.1 1.5-.1 6 0 9.5 6.5 9.5 6.5a16.5 16.5 0 0 1-2.4 3.2M6.6 6.6C4 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.8 0 3.4-.6 4.8-1.4"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/><path d="M3.5 3.5l17 17"/>',
+  chevron: '<path d="M9.5 6l6 6-6 6"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>',
 };
 
@@ -125,9 +136,10 @@ async function loadBoard() {
 
 // --- Categories --------------------------------------------------------------
 
-function loadSelectedCats() {
+// A set of category keys saved in localStorage.
+function loadKeySet(storageKey) {
   try {
-    const saved = JSON.parse(localStorage.getItem(CATEGORY_FILTER_KEY));
+    const saved = JSON.parse(localStorage.getItem(storageKey));
     return new Set(Array.isArray(saved) ? saved : []);
   } catch {
     return new Set();
@@ -136,6 +148,10 @@ function loadSelectedCats() {
 
 function saveSelectedCats() {
   localStorage.setItem(CATEGORY_FILTER_KEY, JSON.stringify([...selectedCats]));
+}
+
+function saveHiddenCats() {
+  localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hiddenCats]));
 }
 
 // A stable color per category, so a project looks the same everywhere: the
@@ -157,17 +173,22 @@ const catName = (key) => boardCats.find((c) => c.key === key)?.name || key;
 const activeCatNames = () => [...activeKeys].map(catName);
 
 // Recompute this board's categories (deduped case-insensitively, first-seen
-// casing, with open/done counts) and the active filter, then redraw the chips.
+// casing, with open/done counts and whether they are hidden) and the active
+// filter, then redraw the chips. A hidden project is never part of the filter.
 function refreshCategories() {
   const byKey = new Map();
   for (const c of boardCards) {
     if (!c.category) continue;
     const key = catKey(c.category);
-    if (!byKey.has(key)) byKey.set(key, { key, name: c.category, open: 0, done: 0 });
+    if (!byKey.has(key)) {
+      byKey.set(key, { key, name: c.category, open: 0, done: 0, hidden: hiddenCats.has(key) });
+    }
     byKey.get(key)[c.status === "done" ? "done" : "open"]++;
   }
   boardCats = [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, "tr"));
-  activeKeys = new Set(boardCats.map((c) => c.key).filter((k) => selectedCats.has(k)));
+  activeKeys = new Set(
+    boardCats.filter((c) => !c.hidden && selectedCats.has(c.key)).map((c) => c.key)
+  );
   renderCategoryChips();
   syncAiCategory();
 
@@ -183,41 +204,101 @@ function refreshCategories() {
 
 // The Projects list in the sidebar: "All projects", then each project with its
 // open-card count. A click shows only that project (clicked again: all);
-// Ctrl/Cmd/Shift+click adds it to the selection or takes it out.
+// Ctrl/Cmd/Shift+click adds it to the selection or takes it out. Each project
+// has a hide button; hidden ones are listed under "Hidden projects" instead.
 function renderCategoryChips() {
   const wrap = $("#category-chips");
   wrap.innerHTML = "";
   wrap.appendChild(
     projectItem({
       name: "All projects",
-      count: boardCards.filter((c) => c.status !== "done").length,
+      count: shownCards().filter((c) => c.status !== "done").length,
       active: activeKeys.size === 0,
       title: "Show every project",
       onClick: () => setCategorySelection(new Set()),
     })
   );
-  for (const cat of boardCats) {
+  for (const cat of boardCats.filter((c) => !c.hidden)) {
     wrap.appendChild(
-      projectItem({
-        name: cat.name,
-        hue: catHue(cat.name),
-        count: cat.open,
-        active: activeKeys.has(cat.key),
-        idle: cat.open === 0,
-        title: `${cat.open} open, ${cat.done} done. Click to show only this project; Ctrl+click to combine.`,
-        onClick: (e) => {
-          if (e.ctrlKey || e.metaKey || e.shiftKey) {
-            const next = new Set(activeKeys);
-            if (next.has(cat.key)) next.delete(cat.key);
-            else next.add(cat.key);
-            setCategorySelection(next);
-          } else {
-            selectOnlyCategory(cat.name);
-          }
-        },
-      })
+      projectRow(
+        projectItem({
+          name: cat.name,
+          hue: catHue(cat.name),
+          count: cat.open,
+          active: activeKeys.has(cat.key),
+          idle: cat.open === 0,
+          title: `${cat.open} open, ${cat.done} done. Click to show only this project; Ctrl+click to combine.`,
+          onClick: (e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) {
+              const next = new Set(activeKeys);
+              if (next.has(cat.key)) next.delete(cat.key);
+              else next.add(cat.key);
+              setCategorySelection(next);
+            } else {
+              selectOnlyCategory(cat.name);
+            }
+          },
+        }),
+        iconButton("eyeOff", `Hide ${cat.name}`, () => setProjectHidden(cat.key, true))
+      )
     );
   }
+
+  const hidden = boardCats.filter((c) => c.hidden);
+  $("#hidden-projects").hidden = hidden.length === 0;
+  $("#hidden-count").textContent = hidden.length;
+  const list = $("#hidden-chips");
+  list.innerHTML = "";
+  for (const cat of hidden) {
+    const show = () => setProjectHidden(cat.key, false);
+    list.appendChild(
+      projectRow(
+        projectItem({
+          name: cat.name,
+          hue: catHue(cat.name),
+          count: cat.open,
+          active: false,
+          idle: true,
+          title: `Hidden: ${cat.open} open, ${cat.done} done. Click to show this project again.`,
+          onClick: show,
+        }),
+        iconButton("eye", `Show ${cat.name}`, show)
+      )
+    );
+  }
+}
+
+// A sidebar project with its hide/show button, which replaces the count on hover.
+function projectRow(item, toggle) {
+  const row = document.createElement("div");
+  row.className = "project-row";
+  toggle.classList.add("project-toggle");
+  row.append(item, toggle);
+  return row;
+}
+
+// Hide a project (it also leaves the filter) or show it again.
+function setProjectHidden(key, hidden) {
+  if (hidden) {
+    hiddenCats.add(key);
+    if (selectedCats.delete(key)) saveSelectedCats();
+  } else {
+    hiddenCats.delete(key);
+  }
+  saveHiddenCats();
+  refreshCategories();
+  renderBoard(boardCards);
+  renderFocus();
+}
+
+// Cards saved into a hidden project leave the board at once; say where they went.
+function hiddenNote(cards) {
+  // The board's spelling of the project, not what was typed.
+  const name = (c) => boardCats.find((b) => b.key === catKey(c.category))?.name || c.category;
+  const names = [...new Set(cards.filter(isHiddenCard).map(name))];
+  if (!names.length) return "";
+  const one = names.length === 1;
+  return ` ${names.join(", ")} ${one ? "is" : "are"} hidden; show ${one ? "it" : "them"} again under Hidden projects in the sidebar.`;
 }
 
 function projectItem({ name, hue, count, active, idle, title, onClick }) {
@@ -285,13 +366,15 @@ const EMPTY_HINTS = {
   done: "Finished cards land here.",
 };
 
-// One column's cards as the board shows them: the project filter, the search
-// text (unless `search` is false) and the chosen sort applied.
+// One column's cards as the board shows them: hidden projects left out, the
+// project filter, the search text (unless `search` is false) and the chosen
+// sort applied.
 function columnCards(cards, status, { search = true } = {}) {
   const q = search ? catKey(textFilter) : "";
   const inColumn = cards.filter(
     (c) =>
       c.status === status &&
+      !isHiddenCard(c) &&
       (activeKeys.size === 0 || activeKeys.has(catKey(c.category))) &&
       (!q || catKey(c.title).includes(q) || catKey(c.description).includes(q))
   );
@@ -320,11 +403,16 @@ function renderBoard(cards) {
 }
 
 // Position (1-based) of each card in today's focus plan, if one is showing.
+// Cards of hidden projects are skipped, as in the focus panel.
 function focusOrder() {
   const plan = readFocusPlan();
   const order = new Map();
   if (plan && plan.date === currentDate && Array.isArray(plan.focus)) {
-    plan.focus.forEach((item, i) => order.set(item.id, i + 1));
+    for (const item of plan.focus) {
+      const card = boardCards.find((c) => c.id === item.id);
+      if (card && isHiddenCard(card)) continue;
+      order.set(item.id, order.size + 1);
+    }
   }
   return order;
 }
@@ -453,14 +541,16 @@ function renderDayHead() {
   $("#day-title").textContent = isToday ? "Today" : longDate(currentDate);
   document.title = isToday ? "Prompt2Issue" : `${longDate(currentDate)} · Prompt2Issue`;
 
-  const open = boardCards.filter((c) => c.status !== "done").length;
-  const done = boardCards.length - open;
-  const carried = boardCards.filter((c) => c.status !== "done" && c.carryCount > 0).length;
+  // Hidden projects are left out of the counts.
+  const shown = shownCards();
+  const open = shown.filter((c) => c.status !== "done").length;
+  const done = shown.length - open;
+  const carried = shown.filter((c) => c.status !== "done" && c.carryCount > 0).length;
   const sub = $("#day-summary");
   sub.textContent = "";
   const parts = [];
   if (isToday) parts.push(longDate(currentDate));
-  parts.push(boardCards.length ? `${open} open, ${done} done` : "No cards yet");
+  parts.push(shown.length ? `${open} open, ${done} done` : "No cards yet");
   sub.append(parts.join(" · "));
   if (carried) {
     const span = document.createElement("span");
@@ -561,6 +651,8 @@ async function saveCardFromEditor() {
     await api("POST", "/api/cards", payload);
   }
   $("#card-modal").hidden = true;
+  const note = hiddenNote([payload]);
+  if (note) setStatus(`Card saved.${note}`, "");
   await loadBoard();
 }
 
@@ -664,7 +756,7 @@ async function generate() {
     } else {
       await api("POST", "/api/cards/bulk", { date: currentDate, cards });
       $("#plan-input").value = "";
-      setStatus(`${cards.length} card(s) added.`, "");
+      setStatus(`${cards.length} card(s) added.${hiddenNote(cards)}`, "");
       await loadBoard();
     }
   } catch (err) {
@@ -776,7 +868,7 @@ async function confirmPreview() {
   if (!cards.length) return;
   await api("POST", "/api/cards/bulk", { date: currentDate, cards });
   if (modal.dataset.clearPlan) $("#plan-input").value = "";
-  setStatus(`${cards.length} card(s) added.`, "");
+  setStatus(`${cards.length} card(s) added.${hiddenNote(cards)}`, "");
   await loadBoard();
 }
 
@@ -805,6 +897,7 @@ async function planMyDay() {
     const plan = await api("POST", "/api/plan", {
       date: currentDate,
       categories,
+      exclude: [...hiddenCats],
       model: $("#ai-model").value,
     });
     localStorage.setItem(FOCUS_KEY, JSON.stringify({ ...plan, date: currentDate, categories }));
@@ -833,6 +926,7 @@ function renderFocus() {
   for (const item of plan.focus) {
     // Use the live card so edits and completions since planning show up.
     const card = boardCards.find((c) => c.id === item.id);
+    if (card && isHiddenCard(card)) continue; // its project was hidden since
     const li = document.createElement("li");
     if (!card) li.classList.add("gone");
     else if (card.status === "done") li.classList.add("done");
@@ -1030,6 +1124,11 @@ async function jumpToCard(date, card) {
   if (selectedCats.size && !selectedCats.has(catKey(card.category))) {
     selectedCats = new Set();
     saveSelectedCats();
+  }
+  // Opening a card of a hidden project shows that project again.
+  if (isHiddenCard(card)) {
+    hiddenCats.delete(catKey(card.category));
+    saveHiddenCats();
   }
   currentDate = date;
   $("#date-picker").value = date;

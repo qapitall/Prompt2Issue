@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Copy as Markdown** next to Plan my day copies the day's cards as a
   Markdown checklist, grouped by column in board order, done cards ticked and
   the project in parentheses. A project filter limits it to those projects.
+- Hide a project: an eye button next to each project in the sidebar hides it
+  on every day. Its cards stay saved but leave the board, the counts, Copy as
+  Markdown and Plan my day (`/api/plan` takes an optional `exclude` list).
+  Hidden projects are listed under a folded **Hidden projects** section,
+  where a click shows them again. Remembered in the browser. Opening a hidden
+  project's card from the all-days search shows the project again.
 - Keyboard shortcuts: `n` opens a new To do card, `/` jumps to the plan box
   and `Esc` closes the open dialog. `n` and `/` are ignored while typing in a
   field; `Esc` always works. Listed in the README.
