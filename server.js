@@ -17,6 +17,8 @@ import {
   isValidDate,
   listDates,
   listProjects,
+  migrateTitlePrefixes,
+  normalizeTags,
   openDay,
   readBoard,
   readSettings,
@@ -193,22 +195,27 @@ async function handleApi(req, res, url) {
     if (!text) return sendJson(res, 400, { error: "Please provide some plan text." });
     const category = String(body.category || "").trim().slice(0, 40);
     const existing = new Map();
+    const tags = new Map();
     for (const c of readBoard(resolveDate(body.date)).cards) {
       if (c.category && !existing.has(catKey(c.category))) existing.set(catKey(c.category), c.category);
+      // With a fixed category, only its tags are worth suggesting.
+      if (category && catKey(c.category) !== catKey(category)) continue;
+      for (const t of c.tags || []) if (!tags.has(catKey(t))) tags.set(catKey(t), t);
     }
-    const cards = await generateCards(text, category, [...existing.values()], body.model);
+    const cards = await generateCards(text, category, [...existing.values()], body.model, [...tags.values()]);
     return sendJson(res, 200, { cards });
   }
 
-  // POST /api/breakdown { title, description?, category?, model? } -> subtask suggestions (not saved)
-  // The category is passed through so subtasks inherit the parent card's group.
+  // POST /api/breakdown { title, description?, category?, tags?, model? } -> subtask suggestions (not saved)
+  // The category and tags are passed through so subtasks inherit the parent card's.
   if (method === "POST" && pathname === "/api/breakdown") {
     const body = await readBody(req);
     const title = String(body.title || "").trim();
     if (!title) return sendJson(res, 400, { error: "Please provide the card to break down." });
     const description = String(body.description || "").trim();
     const category = String(body.category || "").trim().slice(0, 40);
-    const cards = await breakdownCard(title, description, category, body.model);
+    const tags = normalizeTags(body.tags);
+    const cards = await breakdownCard(title, description, category, body.model, tags);
     return sendJson(res, 200, { cards });
   }
 
@@ -221,7 +228,7 @@ async function handleApi(req, res, url) {
     return sendJson(res, 201, { cards: created });
   }
 
-  // POST /api/cards { date, title, description, category, priority, status } -> save one manual card
+  // POST /api/cards { date, title, description, category, tags, priority, status } -> save one manual card
   if (method === "POST" && pathname === "/api/cards") {
     const body = await readBody(req);
     const date = resolveDate(body.date);
@@ -229,6 +236,7 @@ async function handleApi(req, res, url) {
       title: body.title,
       description: body.description,
       category: body.category,
+      tags: body.tags,
       priority: body.priority,
       status: body.status,
       source: "manual",
@@ -273,6 +281,15 @@ const server = http.createServer(async (req, res) => {
 
   serveStatic(req, res, url.pathname);
 });
+
+// Cards written before tags existed carry them as a "[H2/physics]" title
+// prefix; move those into tags once. Later starts find nothing to move.
+try {
+  const moved = migrateTitlePrefixes();
+  if (moved) console.log(`Moved the title prefixes of ${moved} card(s) into tags.`);
+} catch (err) {
+  console.error(`Could not move title prefixes into tags: ${err.message}`);
+}
 
 server.listen(PORT, HOST, () => {
   console.log(`Prompt2Issue running at http://localhost:${PORT}`);

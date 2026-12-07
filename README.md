@@ -144,6 +144,15 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
   (cards without a project come last). Click a heading to fold it; folded
   groups and the setting are remembered. While grouped, dragging moves a card
   among its own project's cards — it never changes the card's project.
+- **Tags:** give a card short labels inside its project — a milestone or an
+  area such as `H2` or `physics` — in the editor's **Tags** field (separated
+  by commas). Tags show as `#chips` on the card; click one, or a tag in the
+  sidebar's **Tags** list (with card counts), to show only cards with that
+  tag, and click it again to clear the filter. The AI suggests tags for new
+  cards, reusing the ones already on the board, and subtasks inherit their
+  card's tags. A `[H2/physics]` prefix in a title turns into the tags `H2` and
+  `physics` when the card is saved; prefixes in existing cards are moved into
+  tags once when the server (or the MCP server) starts.
 - **Manage a project:** the pencil button next to a project in the sidebar
   shows how many cards it has on how many days, and lets you rename it on
   every day. Type the name of another project to merge the two. You can also
@@ -213,9 +222,9 @@ Claude Code settings.
 | Tool | What it does |
 | --- | --- |
 | `list_categories` | Categories (projects) with their To Do / In Progress / Done counts, hidden ones marked |
-| `list_cards` | Cards by category, status (open by default) or text, past days included |
-| `create_cards` | Opens new issues on today's board |
-| `update_card` | Edits a card's title, description, priority, category or status |
+| `list_cards` | Cards by category, status (open by default), tag or text, past days included |
+| `create_cards` | Opens new issues on today's board, with tags if given |
+| `update_card` | Edits a card's title, description, priority, category, tags or status |
 | `rename_category` | Renames a category on every day, or merges it into another one |
 | `delete_category` | Deletes a category on every day, keeping its cards (or, when asked, deleting them) |
 | `move_cards` | Moves cards to another column, e.g. finished issues to Done |

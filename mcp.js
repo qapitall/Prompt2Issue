@@ -18,6 +18,7 @@ import {
   catKey,
   deleteProject,
   findCard,
+  migrateTitlePrefixes,
   openDay,
   PRIORITIES,
   readSettings,
@@ -35,7 +36,7 @@ const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05
 const INSTRUCTIONS = `Prompt2Issue is the user's local kanban board. Its cards are the user's issues, tasks and todos. Use these tools whenever the user asks to open, create, list or check issues/tasks/todos, asks what is left to do on a project, or asks whether issues are done.
 - Categories are projects. Before creating cards, call list_categories and reuse the existing category of the current project (usually the repository or folder name, any casing). Only start a new category when none fits.
 - A category marked hidden is a project the user has paused on the board. Still read and update its cards when asked, but do not suggest working on it unless the user brings it up.
-- Card titles are short and actionable, with a one-sentence description, written in the user's language.
+- Card titles are short and actionable, with a one-sentence description, written in the user's language. Put labels such as a milestone or an area (e.g. "H2", "physics") in tags, not as a "[H2/physics]" prefix in the title; reuse the tags the project already has.
 - To check whether issues are done: list the project's open cards, verify each one against the code and git history, report what you found, and move only clearly finished cards to done with move_cards. When unsure, ask the user first.`;
 
 // Columns: todo = To Do, doing = In Progress, done = Done.
@@ -64,6 +65,7 @@ function view(date, card) {
     status: card.status,
     priority: card.priority,
     category: card.category,
+    tags: card.tags || [],
     date,
     daysOnBoard: (card.carryCount || 0) + 1,
   };
@@ -83,6 +85,12 @@ const cardFields = {
     description: "todo = To Do, doing = In Progress, done = Done.",
   },
   category: { type: "string", description: "Project / category name." },
+  tags: {
+    type: "array",
+    items: { type: "string" },
+    maxItems: 6,
+    description: 'Short labels inside the project, such as a milestone or area, e.g. ["H2", "physics"].',
+  },
 };
 
 const TOOLS = [
@@ -126,21 +134,28 @@ const TOOLS = [
           enum: Object.keys(STATUS_FILTERS),
           description: "open (default) = To Do + In Progress.",
         },
-        query: { type: "string", description: "Only cards whose title or description contains this text." },
+        query: { type: "string", description: "Only cards whose title, description or tags contain this text." },
+        tag: { type: "string", description: "Only cards with this tag (case-insensitive)." },
         limit: { type: "integer", minimum: 1, maximum: 500, description: "Default 100." },
       },
     },
-    handler({ category, status = "open", query, limit = 100 }) {
+    handler({ category, status = "open", query, tag, limit = 100 }) {
       const statuses = STATUS_FILTERS[status];
       if (!statuses) throw new Error(`Unknown status "${status}".`);
       today();
       const cat = category ? catKey(category).trim() : "";
       const q = query ? catKey(query).trim() : "";
+      const t = tag ? catKey(tag).trim().replace(/^#+/, "") : "";
+      const tags = (card) => (card.tags || []).map(catKey);
       const matches = allCards().filter(
         ({ card }) =>
           statuses.includes(card.status) &&
           (!cat || catKey(card.category) === cat) &&
-          (!q || catKey(card.title).includes(q) || catKey(card.description).includes(q))
+          (!t || tags(card).includes(t)) &&
+          (!q ||
+            catKey(card.title).includes(q) ||
+            catKey(card.description).includes(q) ||
+            tags(card).some((x) => x.includes(q)))
       );
       const max = Math.min(Math.max(Number(limit) || 100, 1), 500);
       return { total: matches.length, cards: matches.slice(0, max).map(({ date, card }) => view(date, card)) };
@@ -179,20 +194,20 @@ const TOOLS = [
   {
     name: "update_card",
     description:
-      "Edit one card by id: title, description, priority, category or status (todo / doing / done). Only the given fields change.",
+      "Edit one card by id: title, description, priority, category, tags (replaces the list) or status (todo / doing / done). Only the given fields change.",
     inputSchema: {
       type: "object",
       properties: { id: { type: "string", description: "Card id from list_cards." }, ...cardFields },
       required: ["id"],
     },
-    handler({ id, title, description, priority, category, status }) {
+    handler({ id, title, description, priority, category, tags, status }) {
       if (title !== undefined) requireTitle(title);
       if (priority !== undefined && !PRIORITIES.includes(priority)) throw new Error(`Unknown priority "${priority}".`);
       if (status !== undefined && !STATUSES.includes(status)) throw new Error(`Unknown status "${status}".`);
       today();
       const found = findCard(id);
       if (!found) throw new Error(`No card with id "${id}".`);
-      const card = updateCard(found.date, id, { title, description, priority, category, status });
+      const card = updateCard(found.date, id, { title, description, priority, category, tags, status });
       return view(found.date, card);
     },
   },
@@ -315,6 +330,12 @@ function handle(message) {
 function serve() {
   // stderr is safe to use: MCP clients only read protocol messages from stdout.
   console.error("Prompt2Issue MCP server running on stdio (node mcp.js --help for setup commands).");
+  // Same one-time move of "[H2/physics]" title prefixes into tags as the web server.
+  try {
+    migrateTitlePrefixes();
+  } catch (err) {
+    console.error(`Could not move title prefixes into tags: ${err.message}`);
+  }
   readline.createInterface({ input: process.stdin }).on("line", (line) => {
     if (!line.trim()) return;
     let message;

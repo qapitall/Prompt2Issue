@@ -1261,6 +1261,78 @@ input::placeholder {
   background: hsl(var(--cat-h) 60% 52%);
 }
 
+/* Tags: small outlined "#labels"; a click filters the board by the tag */
+.tag-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tag-chip::before {
+  content: "#";
+  margin-right: -2px;
+  opacity: 0.7;
+}
+
+.tag-chip:hover {
+  border-color: var(--control);
+  color: var(--text);
+}
+
+.tag-chip.active {
+  border-color: var(--text-2);
+  background: var(--raised);
+  color: var(--text);
+}
+
+.tag-count {
+  margin-left: 2px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.tag-list .tag-chip {
+  height: 24px;
+}
+
+/* The active tag filter next to the search box; a click clears it */
+.filter-chip {
+  height: 30px;
+  gap: 6px;
+  padding: 0 8px 0 10px;
+  font-size: 13px;
+}
+
+.filter-chip::before {
+  content: none;
+}
+
+#tag-filter-name::before {
+  content: "#";
+}
+
+.filter-chip .icon {
+  width: 14px;
+  height: 14px;
+}
+
 button.category-badge {
   cursor: pointer;
 }

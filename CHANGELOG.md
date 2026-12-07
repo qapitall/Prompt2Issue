@@ -31,6 +31,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   them, Plan my day leaves them out on the server, and the MCP
   `list_categories` tool marks them `hidden`. Opening a hidden project's card
   from the all-days search shows the project again.
+- Tags: cards can carry up to six short labels inside their project (a
+  milestone or area such as `H2`, `physics`), edited in the card editor and
+  the AI preview. They show as `#chips`; clicking one, or a tag in the new
+  sidebar **Tags** list with card counts, filters the board (also applied to
+  Copy as Markdown, which lists them as `#tags`). Search matches tags. The AI
+  suggests tags for generated cards, reusing the board's, and breakdown
+  subtasks inherit them. A `[H2/physics]` title prefix becomes the tags `H2`
+  and `physics` whenever a card is saved, and existing prefixes are moved into
+  tags once when the web or MCP server starts. The MCP tools read and write
+  `tags`, and `list_cards` filters by `tag`.
 - Project statistics across all days: with one project selected, a line
   under the day heading shows its open and done cards, the age of its oldest
   open card (amber from a week on) and the cards finished this week. The

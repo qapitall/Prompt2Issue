@@ -560,9 +560,77 @@ const EMPTY_HINTS = {
   done: "Finished cards land here.",
 };
 
+// --- Tags ------------------------------------------------------------------------
+// Short labels inside a project ("H2", "physics"). A tag chip on a card or in
+// the sidebar's Tags list filters the board to that tag; again clears it.
+
+let tagFilter = ""; // category-style key of the tag being shown, "" = all
+let tagFilterName = "";
+const cardTags = (card) => card.tags || [];
+const hasTag = (card, key) => cardTags(card).some((t) => catKey(t) === key);
+
+function setTagFilter(tag) {
+  const key = catKey(tag);
+  tagFilter = key === tagFilter ? "" : key;
+  tagFilterName = tagFilter ? tag : "";
+  renderBoard(boardCards);
+}
+
+// The chip that shows (and clears) the tag filter next to the search box.
+function renderTagFilterChip() {
+  const chip = $("#tag-filter");
+  chip.hidden = !tagFilter;
+  $("#tag-filter-name").textContent = tagFilterName;
+}
+
+// The sidebar's Tags list: the tags of the cards in view (hidden projects and
+// the project filter applied), most used first, with their card counts.
+function renderTagList() {
+  const counts = new Map();
+  for (const card of shownCards()) {
+    if (activeKeys.size && !activeKeys.has(catKey(card.category))) continue;
+    for (const tag of cardTags(card)) {
+      const key = catKey(tag);
+      if (!counts.has(key)) counts.set(key, { key, name: tag, count: 0 });
+      counts.get(key).count++;
+    }
+  }
+  const tags = [...counts.values()].sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name, "tr", { numeric: true })
+  );
+  $("#tag-section").hidden = tags.length === 0 && !tagFilter;
+  const list = $("#tag-list");
+  list.innerHTML = "";
+  for (const tag of tags) {
+    const chip = tagChip(tag.name, tag.count);
+    chip.addEventListener("click", closeMenu);
+    list.appendChild(chip);
+  }
+}
+
+// A clickable tag; `count` adds the number of cards.
+function tagChip(name, count) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "tag-chip";
+  const active = catKey(name) === tagFilter;
+  chip.classList.toggle("active", active);
+  chip.setAttribute("aria-pressed", String(active));
+  chip.title = active ? "Show every tag again" : `Show only cards tagged ${name}`;
+  chip.textContent = name;
+  if (count !== undefined) {
+    const num = document.createElement("span");
+    num.className = "tag-count";
+    num.textContent = count;
+    chip.appendChild(num);
+  }
+  chip.addEventListener("click", () => setTagFilter(name));
+  return chip;
+}
+
 // One column's cards as the board shows them: hidden projects left out, the
-// project filter, the search text (unless `search` is false) and the chosen
-// sort applied.
+// project and tag filters, the search text (unless `search` is false, also
+// matching tags) and the chosen sort applied.
 function columnCards(cards, status, { search = true } = {}) {
   const q = search ? catKey(textFilter) : "";
   const inColumn = cards.filter(
@@ -570,14 +638,20 @@ function columnCards(cards, status, { search = true } = {}) {
       c.status === status &&
       !isHiddenCard(c) &&
       (activeKeys.size === 0 || activeKeys.has(catKey(c.category))) &&
-      (!q || catKey(c.title).includes(q) || catKey(c.description).includes(q))
+      (!tagFilter || hasTag(c, tagFilter)) &&
+      (!q ||
+        catKey(c.title).includes(q) ||
+        catKey(c.description).includes(q) ||
+        cardTags(c).some((t) => catKey(t).includes(q)))
   );
   if (SORTS[cardSort]) inColumn.sort(SORTS[cardSort]);
   return inColumn;
 }
 
 function renderBoard(cards) {
-  const filtered = Boolean(textFilter) || activeKeys.size > 0;
+  const filtered = Boolean(textFilter) || activeKeys.size > 0 || Boolean(tagFilter);
+  renderTagFilterChip();
+  renderTagList();
   for (const status of Object.keys(STATUS_LABELS)) {
     const container = document.querySelector(`.cards[data-status="${status}"]`);
     container.innerHTML = "";
@@ -833,6 +907,7 @@ function renderCard(card, focusRank) {
     cat.addEventListener("click", () => selectOnlyCategory(card.category));
     left.appendChild(cat);
   }
+  for (const tag of cardTags(card)) left.appendChild(tagChip(tag));
   if (card.carryCount > 0) {
     // How many days this card has been on the board (first day + carries).
     const days = card.carryCount + 1;
@@ -1057,6 +1132,8 @@ function openCardEditor(card) {
   // A new card goes into the filtered category when exactly one is selected.
   const single = activeKeys.size === 1 ? catName([...activeKeys][0]) : "";
   $("#card-category").value = card ? card.category || "" : single;
+  // ...and gets the tag being filtered on, if any.
+  $("#card-tags").value = card ? cardTags(card).join(", ") : tagFilterName;
   $("#card-priority").value = card ? card.priority : "medium";
   $("#card-modal").dataset.status = card ? card.status : $("#card-modal").dataset.status || "todo";
   $("#card-modal").hidden = false;
@@ -1069,6 +1146,7 @@ async function saveCardFromEditor() {
     title: $("#card-title").value.trim(),
     description: $("#card-description").value.trim(),
     category: $("#card-category").value.trim(),
+    tags: $("#card-tags").value, // split and cleaned by the server
     priority: $("#card-priority").value,
   };
   if (!payload.title) {
@@ -1207,6 +1285,7 @@ async function breakDownCard(card, btn) {
       title: card.title,
       description: card.description,
       category: card.category,
+      tags: cardTags(card),
       model: $("#ai-model").value,
     });
     if (!cards.length) {
@@ -1259,6 +1338,14 @@ function renderPreviewItem(card) {
   categoryInput.placeholder = "Project";
   categoryInput.dataset.field = "category";
 
+  const tagsInput = document.createElement("input");
+  tagsInput.type = "text";
+  tagsInput.className = "field";
+  tagsInput.value = cardTags(card).join(", ");
+  tagsInput.placeholder = "Tags";
+  tagsInput.title = "Tags, separated by commas";
+  tagsInput.dataset.field = "tags";
+
   const prioritySelect = document.createElement("select");
   prioritySelect.dataset.field = "priority";
   prioritySelect.className = "field";
@@ -1275,7 +1362,7 @@ function renderPreviewItem(card) {
   removeBtn.textContent = "Remove";
   removeBtn.addEventListener("click", () => item.remove());
 
-  footer.append(categoryInput, prioritySelect, removeBtn);
+  footer.append(categoryInput, tagsInput, prioritySelect, removeBtn);
   item.append(titleInput, descInput, footer);
   return item;
 }
@@ -1287,6 +1374,7 @@ function collectPreviewCards() {
       title: item.querySelector('[data-field="title"]').value.trim(),
       description: item.querySelector('[data-field="description"]').value.trim(),
       category: item.querySelector('[data-field="category"]').value.trim(),
+      tags: item.querySelector('[data-field="tags"]').value, // split by the server
       priority: item.querySelector('[data-field="priority"]').value,
     }))
     .filter((c) => c.title);
@@ -1399,6 +1487,8 @@ function highlightCard(id) {
 
 function clearFilters() {
   textFilter = "";
+  tagFilter = "";
+  tagFilterName = "";
   $("#search-input").value = "";
   $("#search-results").hidden = true;
   setCategorySelection(new Set());
@@ -1420,7 +1510,8 @@ function dayAsMarkdown() {
     for (const card of cards) {
       const title = card.title.replace(/\s+/g, " ").trim();
       const project = card.category ? ` (${card.category})` : "";
-      lines.push(`- [${status === "done" ? "x" : " "}] ${title}${project}`);
+      const tags = cardTags(card).map((t) => ` #${t}`).join("");
+      lines.push(`- [${status === "done" ? "x" : " "}] ${title}${project}${tags}`);
       count++;
     }
   }
@@ -1556,6 +1647,10 @@ async function jumpToCard(date, card) {
   if (selectedCats.size && !selectedCats.has(catKey(card.category))) {
     selectedCats = new Set();
     saveSelectedCats();
+  }
+  if (tagFilter && !hasTag(card, tagFilter)) {
+    tagFilter = "";
+    tagFilterName = "";
   }
   // Opening a card of a hidden project shows that project again.
   if (isHiddenCard(card)) {
@@ -1778,6 +1873,7 @@ function init() {
   $("#preview-confirm").addEventListener("click", confirmPreview);
   $("#preview-cancel").addEventListener("click", () => ($("#preview-modal").hidden = true));
   $("#undo-btn").addEventListener("click", undoDelete);
+  $("#tag-filter").addEventListener("click", () => setTagFilter(tagFilterName));
   $("#project-name").addEventListener("input", updateProjectForm);
   $("#project-name").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !$("#project-rename").disabled) renameManagedProject();

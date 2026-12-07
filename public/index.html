@@ -52,6 +52,11 @@
           </details>
         </section>
 
+        <section id="tag-section" class="nav-group" hidden>
+          <h2 class="nav-label">Tags</h2>
+          <div id="tag-list" class="tag-list" role="group" aria-label="Filter by tag"></div>
+        </section>
+
         <section class="nav-group">
           <h2 class="nav-label">Past days</h2>
           <div id="history-list" class="nav-list"></div>
@@ -159,6 +164,9 @@
             <input type="checkbox" id="search-all-days" />
             All days
           </label>
+          <button id="tag-filter" class="tag-chip active filter-chip" type="button" title="Show every tag again" hidden>
+            Tag: <span id="tag-filter-name"></span> <span data-icon="x"></span>
+          </button>
           <label class="check group-by" title="Show each column's cards under foldable project headings">
             <input type="checkbox" id="group-toggle" />
             Group by project
@@ -231,6 +239,9 @@
           ></textarea
         ></label>
         <label>Project<input type="text" id="card-category" class="field" list="category-options" placeholder="e.g. Website, Personal" /></label>
+        <label
+          >Tags<input type="text" id="card-tags" class="field" autocomplete="off" placeholder="Optional, separated by commas, e.g. H2, physics"
+        /></label>
         <label>
           Priority
           <select id="card-priority" class="field">
