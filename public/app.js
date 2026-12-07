@@ -94,6 +94,7 @@ const ICONS = {
   eyeOff:
     '<path d="M10.5 5.6c.5-.1 1-.1 1.5-.1 6 0 9.5 6.5 9.5 6.5a16.5 16.5 0 0 1-2.4 3.2M6.6 6.6C4 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.8 0 3.4-.6 4.8-1.4"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/><path d="M3.5 3.5l17 17"/>',
   chevron: '<path d="M9.5 6l6 6-6 6"/>',
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>',
 };
 
@@ -577,7 +578,14 @@ function renderCard(card, focusRank) {
       meta("repeat", `${days}d`, days >= 3 ? "stale" : "", `On the board for ${days} days`)
     );
   }
-  if (card.source === "ai") left.appendChild(meta("sparkle", "AI", "", "Created by AI"));
+  // Cards added by hand stand out from the AI ones: a bar on the left edge
+  // and a Manual mark.
+  if (card.source === "ai") {
+    left.appendChild(meta("sparkle", "AI", "", "Created by AI"));
+  } else {
+    el.classList.add("manual");
+    left.appendChild(meta("user", "Manual", "manual", "Added by hand"));
+  }
   footer.appendChild(left);
 
   const actions = document.createElement("div");

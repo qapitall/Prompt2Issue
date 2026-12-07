@@ -912,6 +912,15 @@ input::placeholder {
   opacity: 0.5;
 }
 
+/* Cards added by hand carry a bar on their left edge (and a Manual mark) */
+.card.manual {
+  box-shadow: inset 3px 0 0 var(--text-2);
+}
+
+.card.manual:hover {
+  box-shadow: inset 3px 0 0 var(--text-2), var(--card-hover-shadow);
+}
+
 .card-title {
   font-weight: 500;
   overflow-wrap: anywhere;
@@ -1105,6 +1114,11 @@ input::placeholder {
 
 .meta.stale {
   color: var(--warning);
+}
+
+.meta.manual {
+  color: var(--text-2);
+  font-weight: 500;
 }
 
 .meta.focus {

@@ -87,7 +87,9 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
 
 ## Usage
 
-- **Add a card by hand:** click the `+` in the **To do** column.
+- **Add a card by hand:** click the `+` in the **To do** column. Cards added
+  by hand stand out with a bar on their left edge and a **Manual** mark;
+  cards from the AI (or an MCP session) carry an **AI** mark instead.
 - **Format descriptions:** a description can hold `-` bullet lists, `1.`
   numbered steps, `**bold**`, `*italic*`, `` `code` `` and links, and is shown
   formatted on the card. A long one folds to a few lines with **Show more**.

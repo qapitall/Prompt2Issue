@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hidden projects are listed under a folded **Hidden projects** section,
   where a click shows them again. Remembered in the browser. Opening a hidden
   project's card from the all-days search shows the project again.
+- Cards added by hand stand out: a bar on the left edge and a **Manual**
+  mark, next to the existing **AI** mark on AI-made cards.
 - Formatted card descriptions: bullet and numbered lists, **bold**, *italic*,
   `code` and links are shown formatted on the card (built from DOM nodes, so
   card text cannot inject markup). Long descriptions fold to about five lines
