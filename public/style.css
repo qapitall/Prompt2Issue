@@ -193,6 +193,116 @@ button.ghost {
   color: var(--text);
 }
 
+button.ghost:hover {
+  border-color: var(--accent);
+}
+
+button.ghost:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* "Plan my day" focus panel */
+.focus-panel[hidden] {
+  display: none;
+}
+
+.focus-panel {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+.focus-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.focus-header h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.focus-scope {
+  font-weight: normal;
+  color: var(--muted);
+}
+
+.focus-close {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.focus-close:hover {
+  color: var(--text);
+}
+
+.focus-summary {
+  margin: 6px 0 8px;
+  font-size: 13px;
+}
+
+.focus-summary:empty {
+  display: none;
+}
+
+.focus-list {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 13px;
+}
+
+.focus-list li + li {
+  margin-top: 4px;
+}
+
+.focus-title {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+}
+
+.focus-title:hover:not(:disabled) {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.focus-title:disabled {
+  cursor: default;
+}
+
+.focus-reason {
+  color: var(--muted);
+}
+
+.focus-reason::before {
+  content: " — ";
+}
+
+.focus-reason:empty {
+  display: none;
+}
+
+.focus-list li.done .focus-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.focus-list li.gone {
+  opacity: 0.55;
+}
+
 /* Category filter */
 .filter-bar {
   display: flex;
@@ -231,6 +341,92 @@ button.ghost {
 .filter-separator {
   color: var(--border);
   margin: 0 4px;
+}
+
+.filter-bar .all-days-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.filter-bar .all-days-toggle input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+/* Search results across all saved days */
+.search-results[hidden] {
+  display: none;
+}
+
+.search-results {
+  margin: 10px 24px 0;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.search-results-head {
+  margin: 2px 6px 6px;
+  font-size: 12px;
+}
+
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--text);
+  text-align: left;
+  font-size: 13px;
+}
+
+.search-result:hover {
+  background: var(--accent-soft);
+}
+
+.search-result.current .sr-date {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sr-date {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-status {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--column);
+  color: var(--muted);
+}
+
+.sr-status.done {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.sr-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Board */
@@ -315,6 +511,21 @@ button.ghost {
 
 .card.dragging {
   opacity: 0.5;
+}
+
+/* Briefly highlights a card jumped to from search or the focus panel */
+.card.flash {
+  animation: card-flash 1.6s ease-out;
+}
+
+@keyframes card-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+  100% {
+    box-shadow: var(--shadow);
+  }
 }
 
 .card[data-priority="high"] {

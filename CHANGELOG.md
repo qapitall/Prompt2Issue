@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Plan my day: a new button asks the AI to pick 3-5 open cards to focus on,
+  in order, with a short reason for each. The suggestion is shown in a small
+  panel above the board and never creates or changes cards. With a category
+  filter selected, only that category is planned; clicking a title jumps to
+  the card.
+- Search across days: tick **All days** next to the search box to search every
+  saved day. Results show the date and status, and clicking one opens that day
+  with the card highlighted.
+
+### Changed
+- README: one-line pitch, badges, a short "Why" list, and the new features.
+
+### Fixed
+- Case-insensitive matching treated capital "I" as the Turkish dotless "ı",
+  so "Issue" did not match "issue" in search or category names. Dotted and
+  dotless i are now treated the same.
+
 ## [1.5.0] - 2026-07-13
 
 ### Added
@@ -74,6 +94,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   editing, and AI card generation from plain-language plans via the Claude
   Code CLI.
 
+[Unreleased]: https://github.com/qapitall/Prompt2Issue/compare/v1.5.0...HEAD
 [1.5.0]: https://github.com/qapitall/Prompt2Issue/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/qapitall/Prompt2Issue/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/qapitall/Prompt2Issue/compare/v1.2.0...v1.3.0

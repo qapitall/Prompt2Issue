@@ -11,14 +11,18 @@ let currentDate = todayStr();
 let boardCards = [];
 let categoryFilter = "";
 let textFilter = "";
+// When true, the search box also looks through every saved day.
+let searchAllDays = false;
 
 // --- Small DOM / API helpers -------------------------------------------------
 
 const $ = (sel) => document.querySelector(sel);
 
 // Case-insensitive category key: "Oyun" and "oyun" are the same category.
-// Turkish locale so dotted/dotless i lowercase correctly.
-const catKey = (s) => (s || "").toLocaleLowerCase("tr");
+// Turkish locale lowercases "İ" to "i" and "I" to "ı"; folding "ı" into "i"
+// as well keeps English words matching too ("Issue" = "issue").
+// Keep in sync with lib/store.js.
+const catKey = (s) => String(s || "").toLocaleLowerCase("tr").replace(/ı/g, "i");
 
 function todayStr() {
   const d = new Date();
@@ -43,6 +47,8 @@ async function loadBoard() {
   boardCards = data.cards || [];
   updateCategoryFilter();
   renderBoard(boardCards);
+  renderFocus();
+  markCurrentDayResults();
 }
 
 // Rebuild the filter dropdown from the categories present on this board.
@@ -439,6 +445,188 @@ async function confirmPreview() {
   await loadBoard();
 }
 
+// --- Plan my day (AI focus suggestion) --------------------------------------
+
+// The latest plan is kept in localStorage together with its board date, so it
+// survives a reload; it is only shown while that date is on screen.
+const FOCUS_KEY = "focusPlan";
+
+function readFocusPlan() {
+  try {
+    return JSON.parse(localStorage.getItem(FOCUS_KEY));
+  } catch {
+    return null;
+  }
+}
+
+// Ask AI which open cards to focus on (only the filtered category, if any).
+// The answer is shown in a small panel; no cards are created or changed.
+async function planMyDay() {
+  const btn = $("#plan-day-btn");
+  btn.disabled = true;
+  setStatus("AI is planning your day… (a few seconds)", "loading");
+  try {
+    const plan = await api("POST", "/api/plan", { date: currentDate, category: categoryFilter });
+    localStorage.setItem(
+      FOCUS_KEY,
+      JSON.stringify({ ...plan, date: currentDate, category: categoryFilter })
+    );
+    renderFocus();
+    setStatus("", "");
+  } catch (err) {
+    setStatus(err.message, "error");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderFocus() {
+  const panel = $("#focus-panel");
+  const plan = readFocusPlan();
+  if (!plan || plan.date !== currentDate || !Array.isArray(plan.focus)) {
+    panel.hidden = true;
+    return;
+  }
+  $("#focus-scope").textContent = plan.category ? `· ${plan.category}` : "";
+  $("#focus-summary").textContent = plan.summary || "";
+  const list = $("#focus-list");
+  list.innerHTML = "";
+  for (const item of plan.focus) {
+    // Use the live card so edits and completions since planning show up.
+    const card = boardCards.find((c) => c.id === item.id);
+    const li = document.createElement("li");
+    if (!card) li.classList.add("gone");
+    else if (card.status === "done") li.classList.add("done");
+
+    const title = document.createElement("button");
+    title.type = "button";
+    title.className = "focus-title";
+    title.textContent = card ? card.title : item.title;
+    title.title = card ? "Show this card" : "This card is no longer on the board";
+    title.disabled = !card;
+    title.addEventListener("click", () => highlightCard(item.id));
+
+    const reason = document.createElement("span");
+    reason.className = "focus-reason";
+    reason.textContent = item.reason;
+
+    li.append(title, reason);
+    list.appendChild(li);
+  }
+  panel.hidden = false;
+}
+
+// Scroll to a card on the current board and flash it. If a filter is hiding
+// the card, the filters are cleared first.
+function highlightCard(id) {
+  const find = () => document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  let el = find();
+  if (!el && boardCards.some((c) => c.id === id)) {
+    clearFilters();
+    el = find();
+  }
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("flash");
+  void el.offsetWidth; // restart the animation when flashing the same card again
+  el.classList.add("flash");
+}
+
+function clearFilters() {
+  categoryFilter = "";
+  textFilter = "";
+  $("#category-filter").value = "";
+  $("#search-input").value = "";
+  $("#search-results").hidden = true;
+  renderBoard(boardCards);
+}
+
+// --- Search across all saved days -------------------------------------------
+
+let searchTimer = null;
+
+// Re-run the all-days search shortly after the user stops typing.
+function scheduleDaySearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(searchSavedDays, 200);
+}
+
+async function searchSavedDays() {
+  const panel = $("#search-results");
+  if (!searchAllDays || !textFilter) {
+    panel.hidden = true;
+    return;
+  }
+  const query = textFilter;
+  // A newer query, or unticking "All days", makes a response stale.
+  const stale = () => query !== textFilter || !searchAllDays;
+  try {
+    const { results, truncated } = await api("GET", `/api/search?q=${encodeURIComponent(query)}`);
+    if (!stale()) renderSearchResults(results, truncated);
+  } catch (err) {
+    if (stale()) return;
+    panel.textContent = err.message;
+    panel.hidden = false;
+  }
+}
+
+function renderSearchResults(results, truncated) {
+  const panel = $("#search-results");
+  panel.innerHTML = "";
+  const head = document.createElement("p");
+  head.className = "search-results-head";
+  head.textContent = results.length
+    ? `${results.length}${truncated ? "+" : ""} match${results.length === 1 ? "" : "es"} across saved days`
+    : "No matches in saved days.";
+  panel.appendChild(head);
+
+  for (const { date, card } of results) {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "search-result";
+    row.dataset.date = date;
+    row.title = "Open this day and show the card";
+
+    const day = document.createElement("span");
+    day.className = "sr-date";
+    day.textContent = date;
+    const status = document.createElement("span");
+    status.className = `sr-status ${card.status}`;
+    status.textContent = STATUS_LABELS[card.status] || card.status;
+    const title = document.createElement("span");
+    title.className = "sr-title";
+    title.textContent = card.title;
+    row.append(day, status, title);
+    if (card.category) {
+      const cat = document.createElement("span");
+      cat.className = "category-badge";
+      cat.textContent = card.category;
+      row.appendChild(cat);
+    }
+    row.addEventListener("click", () => jumpToCard(date, card));
+    panel.appendChild(row);
+  }
+  markCurrentDayResults();
+  panel.hidden = false;
+}
+
+// Mark the search results that belong to the day currently on screen.
+function markCurrentDayResults() {
+  document
+    .querySelectorAll(".search-result")
+    .forEach((row) => row.classList.toggle("current", row.dataset.date === currentDate));
+}
+
+// Open the day a search result lives in and point at the card.
+async function jumpToCard(date, card) {
+  // The search text already matches the card; drop a category filter that would hide it.
+  if (categoryFilter && catKey(card.category) !== catKey(categoryFilter)) categoryFilter = "";
+  currentDate = date;
+  $("#date-picker").value = date;
+  await loadBoard();
+  highlightCard(card.id);
+}
+
 // --- History (dated plans) ---------------------------------------------------
 
 async function loadHistory() {
@@ -498,9 +686,20 @@ function init() {
   $("#search-input").addEventListener("input", (e) => {
     textFilter = e.target.value.trim();
     renderBoard(boardCards);
+    scheduleDaySearch();
+  });
+
+  $("#search-all-days").addEventListener("change", (e) => {
+    searchAllDays = e.target.checked;
+    searchSavedDays();
   });
 
   $("#generate-btn").addEventListener("click", generate);
+  $("#plan-day-btn").addEventListener("click", planMyDay);
+  $("#focus-close").addEventListener("click", () => {
+    localStorage.removeItem(FOCUS_KEY);
+    renderFocus();
+  });
 
   // Enter generates cards right away; Shift+Enter inserts a newline.
   $("#plan-input").addEventListener("keydown", (e) => {

@@ -51,9 +51,27 @@
           title="All generated cards go into this category; leave empty to let AI choose"
         />
         <datalist id="category-options"></datalist>
+        <button
+          id="plan-day-btn"
+          class="ghost"
+          type="button"
+          title="Ask AI which open cards to focus on today (only the filtered category, if one is selected)"
+        >
+          Plan my day
+        </button>
         <button id="generate-btn" class="primary">Generate cards</button>
       </div>
       <p id="ai-status" class="status" hidden></p>
+
+      <!-- AI focus suggestion for the day ("Plan my day"); never creates cards -->
+      <section id="focus-panel" class="focus-panel" hidden>
+        <header class="focus-header">
+          <h3>Today's focus <span id="focus-scope" class="focus-scope"></span></h3>
+          <button id="focus-close" class="focus-close" type="button" title="Dismiss">×</button>
+        </header>
+        <p id="focus-summary" class="focus-summary"></p>
+        <ol id="focus-list" class="focus-list"></ol>
+      </section>
     </section>
 
     <!-- Category filter & Search -->
@@ -65,7 +83,14 @@
       <span class="filter-separator">|</span>
       <label for="search-input">Search</label>
       <input type="search" id="search-input" placeholder="Search cards..." />
+      <label class="all-days-toggle" title="Also search every saved day and jump to a match">
+        <input type="checkbox" id="search-all-days" />
+        All days
+      </label>
     </div>
+
+    <!-- Matches across all saved days (shown when "All days" is ticked) -->
+    <div id="search-results" class="search-results" hidden></div>
 
     <!-- Kanban board -->
     <main class="board" id="board">

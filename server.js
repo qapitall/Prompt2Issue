@@ -7,14 +7,17 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { breakdownCard, generateCards } from "./lib/claude.js";
+import { breakdownCard, generateCards, planDay } from "./lib/claude.js";
 import {
   addCard,
   addCards,
+  catKey,
   deleteCard,
   isValidDate,
   listDates,
   openDay,
+  readBoard,
+  searchCards,
   todayStr,
   updateCard,
 } from "./lib/store.js";
@@ -102,6 +105,25 @@ async function handleApi(req, res, url) {
   // GET /api/dates
   if (method === "GET" && pathname === "/api/dates") {
     return sendJson(res, 200, { dates: listDates() });
+  }
+
+  // GET /api/search?q=text -> matching cards across all saved days, newest first
+  if (method === "GET" && pathname === "/api/search") {
+    const query = String(url.searchParams.get("q") || "").slice(0, 200);
+    return sendJson(res, 200, searchCards(query));
+  }
+
+  // POST /api/plan { date, category? } -> AI focus suggestion for the day's
+  // open cards (nothing is saved). A category limits the plan to that group.
+  if (method === "POST" && pathname === "/api/plan") {
+    const body = await readBody(req);
+    const date = resolveDate(body.date);
+    const category = String(body.category || "").trim();
+    const open = readBoard(date).cards.filter(
+      (c) => c.status !== "done" && (!category || catKey(c.category) === catKey(category))
+    );
+    if (!open.length) return sendJson(res, 400, { error: "There are no open cards to plan." });
+    return sendJson(res, 200, await planDay(open));
   }
 
   // POST /api/generate { text, category? } -> suggested cards (not saved)
