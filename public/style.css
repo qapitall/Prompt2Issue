@@ -602,6 +602,23 @@ input::placeholder {
   color: var(--warning);
 }
 
+/* One selected project, summed up across all days */
+.project-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  white-space: pre-wrap;
+}
+
+.project-summary .project-dot {
+  margin: 0 6px 0 0;
+}
+
+.project-summary strong {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
 /* The plan composer: the panel is the field */
 .composer {
   padding: 4px 12px 12px;

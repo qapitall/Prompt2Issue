@@ -131,7 +131,11 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
   sidebar with its own color dot and open-card count. Click one to show only
   that project (click it again for all), or Ctrl+click to combine several;
   clicking a card's project label works the same way. The selection is
-  remembered. While a single project is selected, new cards — from the `+`
+  remembered. With a single project selected, a line under the day heading
+  sums it up across all days: open and done cards, how old its oldest open
+  card is (in amber from a week on) and how many cards were finished this
+  week; hovering a project in the sidebar shows the same.
+  While a single project is selected, new cards — from the `+`
   button or **Generate cards** — go into it (picking a project fills the
   project field next to **Generate cards**, replacing what was typed there),
   and **Plan my day** only plans the selected projects.

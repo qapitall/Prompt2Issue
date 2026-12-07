@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   them, Plan my day leaves them out on the server, and the MCP
   `list_categories` tool marks them `hidden`. Opening a hidden project's card
   from the all-days search shows the project again.
+- Project statistics across all days: with one project selected, a line
+  under the day heading shows its open and done cards, the age of its oldest
+  open card (amber from a week on) and the cards finished this week. The
+  sidebar tooltip and the Manage dialog show the same; `GET /api/projects`
+  returns `oldestOpenDays` and `doneThisWeek`.
 - Manage a project: a pencil button next to each project in the sidebar
   opens a dialog with its card counts across all days. Rename the project on
   every day, or type another project's name to merge the two; delete it on

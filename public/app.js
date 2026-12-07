@@ -133,7 +133,12 @@ function iconButton(name, label, onClick) {
 // --- Board loading & rendering ----------------------------------------------
 
 async function loadBoard() {
-  const data = await api("GET", `/api/board?date=${currentDate}`);
+  const [data, stats] = await Promise.all([
+    api("GET", `/api/board?date=${currentDate}`),
+    // Project statistics across all days; the board works without them.
+    api("GET", "/api/projects").catch(() => null),
+  ]);
+  if (stats) projectStats = new Map(stats.projects.map((p) => [p.key, p]));
   // Cards waiting to be deleted (see removeCard) stay off the board.
   boardCards = (data.cards || []).filter((c) => !hiddenIds.has(c.id));
   refreshCategories();
@@ -267,7 +272,10 @@ function renderCategoryChips() {
           count: cat.open,
           active: activeKeys.has(cat.key),
           idle: cat.open === 0,
-          title: `${cat.open} open, ${cat.done} done. Click to show only this project; Ctrl+click to combine.`,
+          title:
+            `This day: ${cat.open} open, ${cat.done} done.` +
+            (projectStats.has(cat.key) ? `\nAll days: ${statsSummary(projectStats.get(cat.key))}.` : "") +
+            "\nClick to show only this project; Ctrl+click to combine.",
           onClick: (e) => {
             if (e.ctrlKey || e.metaKey || e.shiftKey) {
               const next = new Set(activeKeys);
@@ -376,7 +384,11 @@ async function openProjectManager(name) {
 }
 
 function projectStatsText(p) {
-  return `${plural(projectTotal(p), "card")} on ${plural(p.days, "day")}: ${p.todo + p.doing} open, ${p.done} done.`;
+  const oldest = oldestText(p.oldestOpenDays);
+  return (
+    `${plural(projectTotal(p), "card")} on ${plural(p.days, "day")}: ${p.todo + p.doing} open, ${p.done} done. ` +
+    `${oldest ? `${oldest[0].toUpperCase()}${oldest.slice(1)}; ` : ""}${p.doneThisWeek} done this week.`
+  );
 }
 
 // The rename button and the merge hint follow the typed name.
@@ -919,6 +931,55 @@ function renderDayHead() {
     sub.appendChild(span);
   }
   $("#nav-today").classList.toggle("active", isToday);
+  renderProjectSummary();
+}
+
+// --- Project statistics (all days) ---------------------------------------------
+
+// By category key, from /api/projects: counts, oldestOpenDays, doneThisWeek.
+let projectStats = new Map();
+
+// An open card at least this many days old marks the project as lagging.
+const STALE_DAYS = 7;
+
+function oldestText(days) {
+  if (days === null) return "";
+  return days === 0 ? "oldest open card added today" : `oldest open card ${plural(days, "day")} old`;
+}
+
+// "33 open · 12 done · oldest open card 14 days old · 3 done this week"
+function statsSummary(p) {
+  return [
+    `${p.todo + p.doing} open`,
+    `${p.done} done`,
+    oldestText(p.oldestOpenDays),
+    `${p.doneThisWeek} done this week`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+// With exactly one project selected, a line under the day heading sums the
+// project up across all days.
+function renderProjectSummary() {
+  const line = $("#project-summary");
+  const p = activeKeys.size === 1 ? projectStats.get([...activeKeys][0]) : null;
+  line.hidden = !p;
+  if (!p) return;
+  line.textContent = "";
+  const dot = document.createElement("span");
+  dot.className = "project-dot";
+  dot.style.setProperty("--cat-h", catHue(p.name));
+  const name = document.createElement("strong");
+  name.textContent = p.name;
+  line.append(dot, name, ` · all days: ${p.todo + p.doing} open · ${p.done} done`);
+  if (p.oldestOpenDays !== null) {
+    const oldest = document.createElement("span");
+    if (p.oldestOpenDays >= STALE_DAYS) oldest.className = "stale";
+    oldest.textContent = ` · ${oldestText(p.oldestOpenDays)}`;
+    line.appendChild(oldest);
+  }
+  line.append(` · ${p.doneThisWeek} done this week`);
 }
 
 // --- Drag & drop: reorder within a column and move across columns ------------
