@@ -26,8 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on every day. Its cards stay saved but leave the board, the counts, Copy as
   Markdown and Plan my day (`/api/plan` takes an optional `exclude` list).
   Hidden projects are listed under a folded **Hidden projects** section,
-  where a click shows them again. Remembered in the browser. Opening a hidden
-  project's card from the all-days search shows the project again.
+  where a click shows them again. They are saved with the board in
+  `data/settings.json` (`GET`/`PUT /api/settings`), so every browser shares
+  them, Plan my day leaves them out on the server, and the MCP
+  `list_categories` tool marks them `hidden`. Opening a hidden project's card
+  from the all-days search shows the project again.
 - Group by project: a toggle next to the Sort menu shows each column's cards
   under foldable project headings with card counts, in sidebar order with
   cards without a project last. Folded groups and the toggle are remembered.

@@ -19,6 +19,7 @@ import {
   findCard,
   openDay,
   PRIORITIES,
+  readSettings,
   STATUSES,
   todayStr,
   updateCard,
@@ -31,6 +32,7 @@ const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05
 
 const INSTRUCTIONS = `Prompt2Issue is the user's local kanban board. Its cards are the user's issues, tasks and todos. Use these tools whenever the user asks to open, create, list or check issues/tasks/todos, asks what is left to do on a project, or asks whether issues are done.
 - Categories are projects. Before creating cards, call list_categories and reuse the existing category of the current project (usually the repository or folder name, any casing). Only start a new category when none fits.
+- A category marked hidden is a project the user has paused on the board. Still read and update its cards when asked, but do not suggest working on it unless the user brings it up.
 - Card titles are short and actionable, with a one-sentence description, written in the user's language.
 - To check whether issues are done: list the project's open cards, verify each one against the code and git history, report what you found, and move only clearly finished cards to done with move_cards. When unsure, ask the user first.`;
 
@@ -85,10 +87,11 @@ const TOOLS = [
   {
     name: "list_categories",
     description:
-      "List the categories (projects) on the Prompt2Issue board with their To Do / In Progress / Done card counts. Call this before creating cards to reuse the current project's existing category.",
+      "List the categories (projects) on the Prompt2Issue board with their To Do / In Progress / Done card counts. hidden: true marks a project the user has paused. Call this before creating cards to reuse the current project's existing category.",
     inputSchema: { type: "object", properties: {} },
     handler() {
       today();
+      const hidden = new Set(readSettings().hiddenProjects);
       const byKey = new Map();
       let uncategorized = 0;
       for (const { card } of allCards()) {
@@ -97,7 +100,9 @@ const TOOLS = [
           continue;
         }
         const key = catKey(card.category);
-        if (!byKey.has(key)) byKey.set(key, { name: card.category, todo: 0, doing: 0, done: 0 });
+        if (!byKey.has(key)) {
+          byKey.set(key, { name: card.category, todo: 0, doing: 0, done: 0, ...(hidden.has(key) && { hidden: true }) });
+        }
         byKey.get(key)[card.status]++;
       }
       const categories = [...byKey.values()].sort(

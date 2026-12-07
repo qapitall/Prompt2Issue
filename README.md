@@ -144,8 +144,9 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
   on hover) hides it on every day — handy for a project you are not working
   on right now. Its cards stay saved but leave the board, the counts,
   **Copy as Markdown** and **Plan my day**. Hidden projects are listed under
-  **Hidden projects** below the list; click one to show it again. The choice
-  is remembered in the browser.
+  **Hidden projects** below the list; click one to show it again. Hidden
+  projects are saved with the board (`data/settings.json`), so every browser
+  shares them and AI sessions see them marked as paused.
 - **Find cards:** type in the search box to match card titles and descriptions
   as you type. Tick **All days** to search every saved day as well; click a
   result to open that day with the card highlighted.
@@ -202,7 +203,7 @@ Claude Code settings.
 
 | Tool | What it does |
 | --- | --- |
-| `list_categories` | Categories (projects) with their To Do / In Progress / Done counts |
+| `list_categories` | Categories (projects) with their To Do / In Progress / Done counts, hidden ones marked |
 | `list_cards` | Cards by category, status (open by default) or text, past days included |
 | `create_cards` | Opens new issues on today's board |
 | `update_card` | Edits a card's title, description, priority, category or status |
@@ -217,8 +218,9 @@ refreshes when you switch back to its tab.
 
 Each day is saved to `data/YYYY-MM-DD.json` in the project folder — readable
 JSON you can back up or edit. The `data/` directory is git-ignored, so your
-personal plans are never committed. The latest **Plan my day** suggestion is
-kept only in your browser's local storage.
+personal plans are never committed. Board-wide settings, such as the hidden
+projects, sit next to them in `data/settings.json`. The latest **Plan my day**
+suggestion is kept only in your browser's local storage.
 
 To keep the board in another folder, set `P2I_DATA_DIR` — for both
 `node server.js` and `mcp.js` (in an MCP client config, add it under `env`).

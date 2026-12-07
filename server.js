@@ -17,9 +17,11 @@ import {
   listDates,
   openDay,
   readBoard,
+  readSettings,
   searchCards,
   todayStr,
   updateCard,
+  writeSettings,
 } from "./lib/store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -109,6 +111,17 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { dates: listDates() });
   }
 
+  // GET /api/settings -> { hiddenProjects } (category keys)
+  if (method === "GET" && pathname === "/api/settings") {
+    return sendJson(res, 200, readSettings());
+  }
+
+  // PUT /api/settings { hiddenProjects? } -> the saved settings
+  if (method === "PUT" && pathname === "/api/settings") {
+    const body = await readBody(req);
+    return sendJson(res, 200, writeSettings(body));
+  }
+
   // GET /api/search?q=text -> matching cards across all saved days, newest first
   if (method === "GET" && pathname === "/api/search") {
     const query = String(url.searchParams.get("q") || "").slice(0, 200);
@@ -120,13 +133,16 @@ async function handleApi(req, res, url) {
 
   // POST /api/plan { date, categories?, exclude?, model? } -> AI focus
   // suggestion for the day's open cards (nothing is saved). Categories limit
-  // the plan to those groups; excluded ones (hidden projects) are left out.
+  // the plan to those groups; hidden projects and `exclude` are left out.
   if (method === "POST" && pathname === "/api/plan") {
     const body = await readBody(req);
     const date = resolveDate(body.date);
     const toKeys = (list) => new Set(list.filter(Boolean).map((c) => catKey(String(c).trim())));
     const keys = toKeys(Array.isArray(body.categories) ? body.categories : [body.category]);
-    const excluded = toKeys(Array.isArray(body.exclude) ? body.exclude : []);
+    const excluded = toKeys([
+      ...(Array.isArray(body.exclude) ? body.exclude : []),
+      ...readSettings().hiddenProjects,
+    ]);
     const open = readBoard(date).cards.filter(
       (c) =>
         c.status !== "done" &&

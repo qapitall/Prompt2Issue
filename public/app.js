@@ -21,9 +21,9 @@ let activeKeys = new Set();
 let boardCats = [];
 // Hidden (paused) projects, by category key, on every day. Their cards stay
 // saved but leave the board, its counts, the export and Plan my day until the
-// project is shown again from "Hidden projects" in the sidebar. Remembered.
-const HIDDEN_KEY = "hiddenProjects";
-let hiddenCats = loadKeySet(HIDDEN_KEY);
+// project is shown again from "Hidden projects" in the sidebar. Saved on the
+// server (settings.json), so every browser and the MCP server share them.
+let hiddenCats = new Set();
 const isHiddenCard = (c) => Boolean(c.category) && hiddenCats.has(catKey(c.category));
 const shownCards = () => boardCards.filter((c) => !isHiddenCard(c));
 // When true, the search box also looks through every saved day.
@@ -159,8 +159,39 @@ function saveSelectedCats() {
   localStorage.setItem(CATEGORY_FILTER_KEY, JSON.stringify([...selectedCats]));
 }
 
-function saveHiddenCats() {
-  localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hiddenCats]));
+// Hidden projects used to be kept in each browser's localStorage.
+const LEGACY_HIDDEN_KEY = "hiddenProjects";
+
+// Load the server's settings. The first time, hidden projects this browser
+// kept locally move to the server (unless it already has some).
+async function loadSettings() {
+  const settings = await api("GET", "/api/settings");
+  const legacy = loadKeySet(LEGACY_HIDDEN_KEY);
+  localStorage.removeItem(LEGACY_HIDDEN_KEY);
+  if (legacy.size && !settings.hiddenProjects.length) {
+    hiddenCats = legacy;
+    await saveHiddenCats();
+  } else {
+    hiddenCats = new Set(settings.hiddenProjects);
+  }
+}
+
+async function saveHiddenCats() {
+  try {
+    await api("PUT", "/api/settings", { hiddenProjects: [...hiddenCats] });
+  } catch (err) {
+    setStatus(`Could not save the hidden projects: ${err.message}`, "error");
+  }
+}
+
+// Settings first, so hidden projects never flash onto the board.
+async function loadSettingsAndBoard() {
+  try {
+    await loadSettings();
+  } catch (err) {
+    setStatus(`Could not load settings: ${err.message}`, "error");
+  }
+  await loadBoard();
 }
 
 // A stable color per category, so a project looks the same everywhere: the
@@ -1094,7 +1125,6 @@ async function planMyDay() {
     const plan = await api("POST", "/api/plan", {
       date: currentDate,
       categories,
-      exclude: [...hiddenCats],
       model: $("#ai-model").value,
     });
     localStorage.setItem(FOCUS_KEY, JSON.stringify({ ...plan, date: currentDate, categories }));
@@ -1550,12 +1580,12 @@ function init() {
   // Cards may change outside this tab (e.g. an AI session using the MCP
   // server), so refresh whenever the window comes back into focus.
   window.addEventListener("focus", () => {
-    loadBoard();
+    loadSettingsAndBoard();
     loadHistory();
   });
 
   wireDragAndDrop();
-  loadBoard();
+  loadSettingsAndBoard();
   loadHistory();
 }
 
