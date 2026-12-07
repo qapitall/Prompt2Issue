@@ -1,6 +1,6 @@
 {
   "name": "prompt2issue",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "A local kanban board that your Claude Code sessions can open and close issues on, with AI that turns plain-language plans into cards using your Claude Code subscription (no API cost).",
   "type": "module",
   "main": "server.js",
