@@ -217,7 +217,14 @@
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="card-modal-title">
         <h2 id="card-modal-title">New card</h2>
         <label>Title<input type="text" id="card-title" class="field" /></label>
-        <label>Description<textarea id="card-description" class="field" rows="3"></textarea></label>
+        <label
+          >Description<textarea
+            id="card-description"
+            class="field"
+            rows="4"
+            placeholder="Optional. - for a list, 1. for steps, **bold**, `code`"
+          ></textarea
+        ></label>
         <label>Project<input type="text" id="card-category" class="field" list="category-options" placeholder="e.g. Website, Personal" /></label>
         <label>
           Priority

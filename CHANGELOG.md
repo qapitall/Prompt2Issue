@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Hidden projects are listed under a folded **Hidden projects** section,
   where a click shows them again. Remembered in the browser. Opening a hidden
   project's card from the all-days search shows the project again.
+- Formatted card descriptions: bullet and numbered lists, **bold**, *italic*,
+  `code` and links are shown formatted on the card (built from DOM nodes, so
+  card text cannot inject markup). Long descriptions fold to about five lines
+  with Show more / Show less.
 - Keyboard shortcuts: `n` opens a new To do card, `/` jumps to the plan box
   and `Esc` closes the open dialog. `n` and `/` are ignored while typing in a
   field; `Esc` always works. Listed in the README.

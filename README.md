@@ -88,6 +88,9 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
 ## Usage
 
 - **Add a card by hand:** click the `+` in the **To do** column.
+- **Format descriptions:** a description can hold `-` bullet lists, `1.`
+  numbered steps, `**bold**`, `*italic*`, `` `code` `` and links, and is shown
+  formatted on the card. A long one folds to a few lines with **Show more**.
 - **Generate cards with AI:** type your plan in the top box and click
   **Generate cards**, or just press Enter (Shift+Enter for a newline).
   - With **Preview before adding** checked — the default — you get a preview

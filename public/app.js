@@ -417,6 +417,113 @@ function focusOrder() {
   return order;
 }
 
+// --- Card descriptions -----------------------------------------------------------
+// Descriptions use a small, safe subset of Markdown: paragraphs and line
+// breaks, "-" / "*" bullet lists, "1." numbered lists, **bold**, *italic*,
+// `code` and http(s) links. Everything is built from DOM nodes, never
+// innerHTML, so card text can never inject markup.
+
+const INLINE_RE =
+  /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\s][^*\n]*\*|https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"])/g;
+
+function appendInline(parent, text) {
+  let last = 0;
+  for (const m of text.matchAll(INLINE_RE)) {
+    if (m.index > last) parent.append(text.slice(last, m.index));
+    const token = m[0];
+    let node;
+    if (token.startsWith("`")) {
+      node = document.createElement("code");
+      node.textContent = token.slice(1, -1);
+    } else if (token.startsWith("**")) {
+      node = document.createElement("strong");
+      node.textContent = token.slice(2, -2);
+    } else if (token.startsWith("*")) {
+      node = document.createElement("em");
+      node.textContent = token.slice(1, -1);
+    } else {
+      node = document.createElement("a");
+      node.href = token;
+      node.textContent = token;
+      node.target = "_blank";
+      node.rel = "noopener noreferrer";
+      node.draggable = false; // dragging the card should not drag the link
+    }
+    parent.appendChild(node);
+    last = m.index + token.length;
+  }
+  if (last < text.length) parent.append(text.slice(last));
+}
+
+function formatText(text) {
+  const frag = document.createDocumentFragment();
+  let list = null; // the <ul>/<ol> being filled
+  let para = null; // the <p> being filled
+  for (const line of String(text).split(/\r?\n/)) {
+    const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
+    const numbered = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
+    if (bullet || numbered) {
+      const tag = bullet ? "UL" : "OL";
+      if (!list || list.tagName !== tag) {
+        list = document.createElement(tag);
+        if (numbered && numbered[1] !== "1") list.start = Number(numbered[1]);
+        frag.appendChild(list);
+      }
+      const li = document.createElement("li");
+      appendInline(li, bullet ? bullet[1] : numbered[2]);
+      list.appendChild(li);
+      para = null;
+    } else if (!line.trim()) {
+      list = null;
+      para = null;
+    } else if (list && /^\s{2,}\S/.test(line)) {
+      // An indented line continues the last list item.
+      list.lastChild.append(" ");
+      appendInline(list.lastChild, line.trim());
+    } else {
+      list = null;
+      if (para) para.appendChild(document.createElement("br"));
+      else frag.appendChild((para = document.createElement("p")));
+      appendInline(para, line);
+    }
+  }
+  return frag;
+}
+
+// Cards whose long description the user expanded (until the page reloads).
+const expandedIds = new Set();
+
+// Roughly how many lines a description takes on a card (~48 characters a line).
+const estimateLines = (text) =>
+  String(text)
+    .split(/\r?\n/)
+    .reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 48)), 0);
+
+// The formatted description, folded to a few lines with Show more/less when long.
+function renderDescription(card) {
+  const desc = document.createElement("div");
+  desc.className = "card-desc";
+  desc.appendChild(formatText(card.description));
+  if (estimateLines(card.description) <= 5) return [desc];
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "desc-toggle";
+  const sync = () => {
+    const open = expandedIds.has(card.id);
+    desc.classList.toggle("clamped", !open);
+    toggle.textContent = open ? "Show less" : "Show more";
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  toggle.addEventListener("click", () => {
+    if (expandedIds.has(card.id)) expandedIds.delete(card.id);
+    else expandedIds.add(card.id);
+    sync();
+  });
+  sync();
+  return [desc, toggle];
+}
+
 function meta(iconName, text, className, title) {
   const el = document.createElement("span");
   el.className = className ? `meta ${className}` : "meta";
@@ -438,12 +545,7 @@ function renderCard(card, focusRank) {
   title.textContent = card.title;
   el.appendChild(title);
 
-  if (card.description) {
-    const desc = document.createElement("p");
-    desc.className = "card-desc";
-    desc.textContent = card.description;
-    el.appendChild(desc);
-  }
+  if (card.description) el.append(...renderDescription(card));
 
   const footer = document.createElement("div");
   footer.className = "card-footer";
@@ -494,9 +596,9 @@ function renderCard(card, focusRank) {
 
   el.appendChild(footer);
 
-  // Clicking anywhere on the card opens the editor; action buttons keep their own behavior.
+  // Clicking anywhere on the card opens the editor; buttons and links keep their own behavior.
   el.addEventListener("click", (e) => {
-    if (e.target.closest("button")) return;
+    if (e.target.closest("button, a")) return;
     openCardEditor(card);
   });
 

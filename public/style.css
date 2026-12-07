@@ -922,8 +922,75 @@ input::placeholder {
   color: var(--muted);
   font-size: 13px;
   line-height: 18px;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.card-desc > * + * {
+  margin-top: 6px;
+}
+
+.card-desc ul,
+.card-desc ol {
+  margin-bottom: 0;
+  padding-left: 18px;
+}
+
+.card-desc li + li {
+  margin-top: 2px;
+}
+
+.card-desc li::marker {
+  color: var(--muted);
+}
+
+.card-desc strong {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.card-desc code {
+  padding: 1px 4px;
+  border-radius: var(--radius-chip);
+  background: var(--raised);
+  color: var(--text-2);
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+}
+
+.card-desc a {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--control);
+  text-underline-offset: 2px;
+}
+
+.card-desc a:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
+
+/* A long description folds to about five lines */
+.card-desc.clamped {
+  max-height: 92px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+.desc-toggle {
+  margin-top: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.desc-toggle:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .card-footer {
