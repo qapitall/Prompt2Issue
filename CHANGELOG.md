@@ -21,9 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   columns (for example, mark finished issues as done). `node mcp.js --install`
   registers it for every Claude Code session; `--config` prints the snippet
   for other MCP clients.
-- Category chips replace the category dropdown: each category shows its own
-  color and open-card count. Click for one category, Ctrl+click to combine
-  several, or click a card's category badge. The selection is remembered.
+- Project filter: every category (project) on the board is listed with its
+  own color and open-card count, replacing the category dropdown. Click for
+  one project, Ctrl+click to combine several, or click a card's project label.
+  The selection is remembered. Each project keeps the same color everywhere,
+  derived from its name.
 - With one category selected, new cards from `+` and **Generate cards** go into
   it, and **Plan my day** plans only the selected categories.
 - `P2I_DATA_DIR` keeps the board in another folder.
@@ -31,6 +33,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   MCP server show up.
 
 ### Changed
+- New interface: a sidebar holds today, the project filter (with open-card
+  counts) and the latest days; the board gets a day heading with open/done
+  counts. The look is calmer and neutral — colour is kept for project dots,
+  priority and the day's focus — and the dark theme uses soft greys.
+- Card actions are outline icons instead of emoji, shown when you hover a card
+  (always visible on touch screens). Cards picked by **Plan my day** carry a
+  **Focus N** mark.
+- The Geist font ships with the app (`public/fonts`, SIL Open Font License),
+  so the page loads no outside resources.
+- Works on phones: the sidebar folds into a menu and the board stacks.
 - When AI picks categories, it reuses the ones already on the board instead of
   inventing near-duplicates, and is no longer limited to one lowercase word.
 - README: one-line pitch, badges, a short "Why" list, MCP setup, and the new

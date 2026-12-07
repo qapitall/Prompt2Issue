@@ -12,6 +12,8 @@ Write something like _"today I want to finish the API docs and fix the login
 bug"_, and Prompt2Issue creates kanban cards for it. You can also add and edit
 cards by hand. Each day's plan is saved so you can look back.
 
+![Demo: type a plan, review the AI's cards, complete one, switch to dark mode and filter by project](docs/demo.gif)
+
 > The UI is in English. Write your plan in any language — cards are created in
 > that same language (write in Turkish, get Turkish cards).
 
@@ -33,7 +35,7 @@ cards by hand. Each day's plan is saved so you can look back.
 
 ## Screenshots
 
-Light and dark themes — switch any time with the toggle in the top-right corner.
+Light and dark themes — switch any time with the toggle at the bottom of the sidebar.
 
 | Dark | Light |
 | --- | --- |
@@ -85,39 +87,40 @@ there is no authentication — start it with `HOST=0.0.0.0 node server.js`.
 
 ## Usage
 
-- **Add a card by hand:** click the `+` in the **To Do** column.
+- **Add a card by hand:** click the `+` in the **To do** column.
 - **Generate cards with AI:** type your plan in the top box and click
   **Generate cards**, or just press Enter (Shift+Enter for a newline).
   - With **Preview before adding** checked — the default — you get a preview
     where you can edit, remove, then confirm the suggested cards.
   - Uncheck it to add the generated cards straight to the board.
-  - Type a category next to the button to put every generated card in it;
-    leave it empty and the AI picks one per card, reusing the categories
+  - Type a project next to the button to put every generated card in it;
+    leave it empty and the AI picks one per card, reusing the projects
     already on your board where they fit.
-- **Break a card into steps:** the 🧩 button on a card asks the AI to split it
+- **Break a card into steps:** the subtasks button on a card (hover it) asks the AI to split it
   into 2-4 smaller subtasks, shown in the same preview before they are added.
 - **Plan your day:** **Plan my day** asks the AI to pick 3-5 of your open cards
   to focus on, in order, with a one-line reason for each. The suggestion appears
-  in a small panel — no cards are created or changed. With a category filter
-  selected, only those categories are planned. Click a title to jump to its card.
-- **Complete with one click:** the ✓ button marks a card as Done.
-- **Move cards:** drag them between the **To Do / In Progress / Done** columns,
+  in a small panel and as **Focus 1, 2, …** marks on the cards — no cards are
+  created or changed. With a project filter selected, only those projects are
+  planned. Click a title to jump to its card.
+- **Complete with one click:** the check button on a card marks it as Done.
+- **Move cards:** drag them between the **To do / In progress / Done** columns,
   or reorder them within a column — the order is saved.
-- **Filter by category:** each category (for example, a project) gets a chip
-  above the board with its own color and open-card count. Click a chip to show
-  only that category (click it again for all), or Ctrl+click to combine
-  several; clicking a card's category badge works the same way. The selection
-  is remembered. While a single category is selected, new cards — from the `+`
+- **Filter by project:** every project (a card's category) is listed in the
+  sidebar with its own color dot and open-card count. Click one to show only
+  that project (click it again for all), or Ctrl+click to combine several;
+  clicking a card's project label works the same way. The selection is
+  remembered. While a single project is selected, new cards — from the `+`
   button or **Generate cards** — go into it, and **Plan my day** only plans
-  the selected categories.
+  the selected projects.
 - **Find cards:** type in the search box to match card titles and descriptions
   as you type. Tick **All days** to search every saved day as well; click a
   result to open that day with the card highlighted.
 - **Carry-over:** when you open a new day, unfinished cards from your most
-  recent day move forward automatically. A **↻ Nd** badge shows how many days a
-  card has been on the board. Finished cards stay in the day you completed them.
-- **History:** pick a date or use the **Past days…** dropdown to revisit a
-  previous day's plan.
+  recent day move forward automatically. A small **Nd** mark shows how many days
+  a card has been on the board (in amber from three days on). Finished cards stay in the day you completed them.
+- **History:** the sidebar lists your latest days; **Go to a date** opens any
+  other day.
 
 ## Use it from your AI sessions (MCP)
 
@@ -180,7 +183,8 @@ To keep the board in another folder, set `P2I_DATA_DIR` — for both
 
 Zero-dependency Node.js: the built-in `http`, `fs`, and `child_process` modules
 serve a static vanilla-JS frontend and a small JSON API, and `mcp.js` speaks
-MCP over stdio. No build step.
+MCP over stdio. No build step. The [Geist](https://github.com/vercel/geist-font)
+font is bundled in `public/fonts` under the SIL Open Font License.
 
 ## License
 

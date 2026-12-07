@@ -1,7 +1,7 @@
 // Frontend logic for Prompt2Issue. Vanilla JS, no build step.
 // UI strings, code and comments are English.
 
-const STATUS_LABELS = { todo: "To Do", doing: "In Progress", done: "Done" };
+const STATUS_LABELS = { todo: "To do", doing: "In progress", done: "Done" };
 const PRIORITY_LABELS = { high: "High", medium: "Medium", low: "Low" };
 
 // Current board date in YYYY-MM-DD (local). Defaults to today.
@@ -48,6 +48,48 @@ async function api(method, url, body) {
   return data;
 }
 
+// --- Icons ---------------------------------------------------------------------
+// 16px outline icons on a 24-unit grid, drawn in currentColor.
+const ICONS = {
+  pencil: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14 7l3 3"/>',
+  split: '<path d="M21 6H9M21 12h-8M21 18h-8"/><path d="M4 4v6a2 2 0 0 0 2 2h3M4 10v6a2 2 0 0 0 2 2h3"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  trash: '<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  sparkle: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15v5M16 17.5h5"/>',
+  repeat: '<path d="M17 3.5l3 3-3 3"/><path d="M4 11.5v-1a4 4 0 0 1 4-4h12"/><path d="M7 20.5l-3-3 3-3"/><path d="M20 12.5v1a4 4 0 0 1-4 4H4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
+  moon: '<path d="M20.5 14A8.5 8.5 0 1 1 10 3.5a6.5 6.5 0 0 0 10.5 10.5z"/>',
+};
+
+function icon(name) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML =
+    '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+    `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+  return tpl.content.firstChild;
+}
+
+// Put the icon named by data-icon at the start of each element in the page.
+function drawStaticIcons() {
+  document.querySelectorAll("[data-icon]").forEach((el) => el.prepend(icon(el.dataset.icon)));
+}
+
+function iconButton(name, label, onClick) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "icon-btn";
+  btn.title = label;
+  btn.setAttribute("aria-label", label);
+  btn.appendChild(icon(name));
+  btn.addEventListener("click", onClick);
+  return btn;
+}
+
 // --- Board loading & rendering ----------------------------------------------
 
 async function loadBoard() {
@@ -56,6 +98,7 @@ async function loadBoard() {
   refreshCategories();
   renderBoard(boardCards);
   renderFocus();
+  renderHistory();
   markCurrentDayResults();
 }
 
@@ -117,49 +160,70 @@ function refreshCategories() {
   }
 }
 
+// The Projects list in the sidebar: "All projects", then each project with its
+// open-card count. A click shows only that project (clicked again: all);
+// Ctrl/Cmd/Shift+click adds it to the selection or takes it out.
 function renderCategoryChips() {
   const wrap = $("#category-chips");
   wrap.innerHTML = "";
-
-  const all = document.createElement("button");
-  all.type = "button";
-  all.className = "chip chip-all";
-  all.classList.toggle("active", activeKeys.size === 0);
-  all.textContent = "All";
-  all.title = "Show every category";
-  all.addEventListener("click", () => setCategorySelection(new Set()));
-  wrap.appendChild(all);
-
+  wrap.appendChild(
+    projectItem({
+      name: "All projects",
+      count: boardCards.filter((c) => c.status !== "done").length,
+      active: activeKeys.size === 0,
+      title: "Show every project",
+      onClick: () => setCategorySelection(new Set()),
+    })
+  );
   for (const cat of boardCats) {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "chip";
-    chip.classList.toggle("active", activeKeys.has(cat.key));
-    chip.classList.toggle("idle", cat.open === 0);
-    paintCategory(chip, cat.name);
-    chip.title = `${cat.open} open, ${cat.done} done. Click to show only this category; Ctrl+click to add it to the selection.`;
-
-    const dot = document.createElement("span");
-    dot.className = "chip-dot";
-    const name = document.createElement("span");
-    name.textContent = cat.name;
-    const count = document.createElement("span");
-    count.className = "chip-count";
-    count.textContent = cat.open;
-    chip.append(dot, name, count);
-
-    chip.addEventListener("click", (e) => {
-      if (e.ctrlKey || e.metaKey || e.shiftKey) {
-        const next = new Set(activeKeys);
-        if (next.has(cat.key)) next.delete(cat.key);
-        else next.add(cat.key);
-        setCategorySelection(next);
-      } else {
-        selectOnlyCategory(cat.name);
-      }
-    });
-    wrap.appendChild(chip);
+    wrap.appendChild(
+      projectItem({
+        name: cat.name,
+        hue: catHue(cat.name),
+        count: cat.open,
+        active: activeKeys.has(cat.key),
+        idle: cat.open === 0,
+        title: `${cat.open} open, ${cat.done} done. Click to show only this project; Ctrl+click to combine.`,
+        onClick: (e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey) {
+            const next = new Set(activeKeys);
+            if (next.has(cat.key)) next.delete(cat.key);
+            else next.add(cat.key);
+            setCategorySelection(next);
+          } else {
+            selectOnlyCategory(cat.name);
+          }
+        },
+      })
+    );
   }
+}
+
+function projectItem({ name, hue, count, active, idle, title, onClick }) {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.className = "nav-item project";
+  item.classList.toggle("active", active);
+  item.classList.toggle("idle", Boolean(idle));
+  item.setAttribute("aria-pressed", String(active));
+  item.title = title;
+
+  const dot = document.createElement("span");
+  dot.className = hue === undefined ? "project-dot all" : "project-dot";
+  if (hue !== undefined) dot.style.setProperty("--cat-h", hue);
+  const label = document.createElement("span");
+  label.className = "nav-text";
+  label.textContent = name;
+  const num = document.createElement("span");
+  num.className = "nav-count";
+  num.textContent = count;
+  item.append(dot, label, num);
+
+  item.addEventListener("click", (e) => {
+    onClick(e);
+    closeMenu();
+  });
+  return item;
 }
 
 function setCategorySelection(keys) {
@@ -189,8 +253,16 @@ function syncAiCategory() {
   }
 }
 
+// What an empty column says, so a blank board still tells you what to do.
+const EMPTY_HINTS = {
+  todo: "Nothing to do yet. Write a plan above or add a card.",
+  doing: "Drag a card here when you start on it.",
+  done: "Finished cards land here.",
+};
+
 function renderBoard(cards) {
   const q = catKey(textFilter);
+  const filtered = Boolean(q) || activeKeys.size > 0;
   for (const status of Object.keys(STATUS_LABELS)) {
     const container = document.querySelector(`.cards[data-status="${status}"]`);
     container.innerHTML = "";
@@ -201,20 +273,41 @@ function renderBoard(cards) {
         (!q || catKey(c.title).includes(q) || catKey(c.description).includes(q))
     );
     if (inColumn.length === 0) {
-      const hint = document.createElement("div");
+      const hint = document.createElement("p");
       hint.className = "empty-hint";
-      hint.textContent = "—";
+      hint.textContent = filtered ? "No cards match the filter." : EMPTY_HINTS[status];
       container.appendChild(hint);
     }
-    for (const card of inColumn) container.appendChild(renderCard(card));
+    const focus = focusOrder();
+    for (const card of inColumn) container.appendChild(renderCard(card, focus.get(card.id)));
     const count = document.querySelector(`.column-count[data-status="${status}"]`);
     if (count) count.textContent = inColumn.length;
   }
+  renderDayHead();
 }
 
-function renderCard(card) {
+// Position (1-based) of each card in today's focus plan, if one is showing.
+function focusOrder() {
+  const plan = readFocusPlan();
+  const order = new Map();
+  if (plan && plan.date === currentDate && Array.isArray(plan.focus)) {
+    plan.focus.forEach((item, i) => order.set(item.id, i + 1));
+  }
+  return order;
+}
+
+function meta(iconName, text, className, title) {
+  const el = document.createElement("span");
+  el.className = className ? `meta ${className}` : "meta";
+  if (iconName) el.appendChild(icon(iconName));
+  el.append(text);
+  if (title) el.title = title;
+  return el;
+}
+
+function renderCard(card, focusRank) {
   const el = document.createElement("div");
-  el.className = "card";
+  el.className = card.status === "done" ? "card done" : "card";
   el.draggable = true;
   el.dataset.id = card.id;
   el.dataset.priority = card.priority;
@@ -235,63 +328,47 @@ function renderCard(card) {
   footer.className = "card-footer";
 
   const left = document.createElement("div");
-  const badge = document.createElement("span");
-  badge.className = `badge ${card.priority}`;
-  badge.textContent = PRIORITY_LABELS[card.priority];
-  left.appendChild(badge);
+  left.className = "card-meta";
+  if (focusRank && card.status !== "done") {
+    left.appendChild(meta(null, `Focus ${focusRank}`, "focus", "Picked by Plan my day"));
+  }
+  const pill = document.createElement("span");
+  pill.className = `pill ${card.priority}`;
+  pill.textContent = PRIORITY_LABELS[card.priority];
+  pill.title = `${PRIORITY_LABELS[card.priority]} priority`;
+  left.appendChild(pill);
   if (card.category) {
     const cat = document.createElement("button");
     cat.type = "button";
     cat.className = "category-badge";
     cat.textContent = card.category;
-    cat.title = "Show only this category";
+    cat.title = "Show only this project";
     paintCategory(cat, card.category);
     cat.addEventListener("click", () => selectOnlyCategory(card.category));
     left.appendChild(cat);
   }
   if (card.carryCount > 0) {
-    // Show how many days this card has been on the board (first day + carries).
-    const carry = document.createElement("span");
-    carry.className = "carry-badge";
-    carry.textContent = `↻ ${card.carryCount + 1}d`;
-    carry.title = `Carried over for ${card.carryCount + 1} days`;
-    left.appendChild(carry);
+    // How many days this card has been on the board (first day + carries).
+    const days = card.carryCount + 1;
+    left.appendChild(
+      meta("repeat", `${days}d`, days >= 3 ? "stale" : "", `On the board for ${days} days`)
+    );
   }
-  if (card.source === "ai") {
-    const tag = document.createElement("span");
-    tag.className = "source-tag";
-    tag.textContent = " 🤖";
-    tag.title = "Created by AI";
-    left.appendChild(tag);
-  }
+  if (card.source === "ai") left.appendChild(meta("sparkle", "AI", "", "Created by AI"));
   footer.appendChild(left);
 
   const actions = document.createElement("div");
   actions.className = "card-actions";
-  const editBtn = document.createElement("button");
-  editBtn.textContent = "✏️";
-  editBtn.title = "Edit";
-  editBtn.addEventListener("click", () => openCardEditor(card));
-  const delBtn = document.createElement("button");
-  delBtn.textContent = "🗑️";
-  delBtn.title = "Delete";
-  delBtn.addEventListener("click", () => removeCard(card.id));
-  actions.append(editBtn);
+  actions.append(iconButton("pencil", "Edit", () => openCardEditor(card)));
   if (card.status !== "done") {
-    const splitBtn = document.createElement("button");
-    splitBtn.textContent = "🧩";
-    splitBtn.title = "Break down into subtasks";
-    splitBtn.addEventListener("click", () => breakDownCard(card, splitBtn));
-    const doneBtn = document.createElement("button");
-    doneBtn.textContent = "✓";
-    doneBtn.title = "Mark as Done";
-    doneBtn.addEventListener("click", async () => {
+    const splitBtn = iconButton("split", "Break down into subtasks", () => breakDownCard(card, splitBtn));
+    const doneBtn = iconButton("check", "Mark as done", async () => {
       await api("PUT", `/api/cards/${card.id}`, { date: currentDate, status: "done" });
       await loadBoard();
     });
     actions.append(splitBtn, doneBtn);
   }
-  actions.append(delBtn);
+  actions.append(iconButton("trash", "Delete", () => removeCard(card.id)));
   footer.appendChild(actions);
 
   el.appendChild(footer);
@@ -316,6 +393,49 @@ function renderCard(card) {
   });
 
   return el;
+}
+
+// --- Day heading -------------------------------------------------------------
+
+function parseDate(date) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+// "Monday 7 December"; the year only when it is not this year.
+function longDate(date) {
+  const d = parseDate(date);
+  const opts = { weekday: "long", day: "numeric", month: "long" };
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString("en-GB", opts);
+}
+
+// Days between a board date and today (1 = yesterday).
+function daysAgo(date) {
+  return Math.round((parseDate(todayStr()) - parseDate(date)) / 86400000);
+}
+
+function renderDayHead() {
+  const isToday = currentDate === todayStr();
+  $("#day-title").textContent = isToday ? "Today" : longDate(currentDate);
+  document.title = isToday ? "Prompt2Issue" : `${longDate(currentDate)} · Prompt2Issue`;
+
+  const open = boardCards.filter((c) => c.status !== "done").length;
+  const done = boardCards.length - open;
+  const carried = boardCards.filter((c) => c.status !== "done" && c.carryCount > 0).length;
+  const sub = $("#day-summary");
+  sub.textContent = "";
+  const parts = [];
+  if (isToday) parts.push(longDate(currentDate));
+  parts.push(boardCards.length ? `${open} open, ${done} done` : "No cards yet");
+  sub.append(parts.join(" · "));
+  if (carried) {
+    const span = document.createElement("span");
+    span.className = "stale";
+    span.textContent = ` · ${carried} carried over`;
+    sub.appendChild(span);
+  }
+  $("#nav-today").classList.toggle("active", isToday);
 }
 
 // --- Drag & drop: reorder within a column and move across columns ------------
@@ -501,11 +621,13 @@ function renderPreviewItem(card) {
 
   const titleInput = document.createElement("input");
   titleInput.type = "text";
+  titleInput.className = "field";
   titleInput.value = card.title;
   titleInput.dataset.field = "title";
 
   const descInput = document.createElement("textarea");
   descInput.rows = 2;
+  descInput.className = "field";
   descInput.value = card.description;
   descInput.dataset.field = "description";
 
@@ -514,12 +636,14 @@ function renderPreviewItem(card) {
 
   const categoryInput = document.createElement("input");
   categoryInput.type = "text";
+  categoryInput.className = "field";
   categoryInput.value = card.category || "";
-  categoryInput.placeholder = "Category";
+  categoryInput.placeholder = "Project";
   categoryInput.dataset.field = "category";
 
   const prioritySelect = document.createElement("select");
   prioritySelect.dataset.field = "priority";
+  prioritySelect.className = "field";
   for (const [value, label] of Object.entries(PRIORITY_LABELS)) {
     const opt = document.createElement("option");
     opt.value = value;
@@ -586,6 +710,7 @@ async function planMyDay() {
     const plan = await api("POST", "/api/plan", { date: currentDate, categories });
     localStorage.setItem(FOCUS_KEY, JSON.stringify({ ...plan, date: currentDate, categories }));
     renderFocus();
+    renderBoard(boardCards); // show the focus marks on the cards
     setStatus("", "");
   } catch (err) {
     setStatus(err.message, "error");
@@ -746,16 +871,68 @@ async function jumpToCard(date, card) {
 
 // --- History (dated plans) ---------------------------------------------------
 
+const RECENT_DAYS = 7;
+let savedDates = [];
+
 async function loadHistory() {
   const { dates } = await api("GET", "/api/dates");
-  const select = $("#history-select");
-  select.innerHTML = '<option value="">Past days…</option>';
-  for (const date of dates) {
-    const opt = document.createElement("option");
-    opt.value = date;
-    opt.textContent = date;
-    select.appendChild(opt);
+  savedDates = dates;
+  renderHistory();
+}
+
+// The latest saved days (newest first) as sidebar links; older days are one
+// date picker away.
+function renderHistory() {
+  const list = $("#history-list");
+  list.innerHTML = "";
+  const today = todayStr();
+  const past = savedDates.filter((d) => d < today).slice(0, RECENT_DAYS);
+  if (past.length === 0) {
+    const none = document.createElement("p");
+    none.className = "nav-hint";
+    none.textContent = "No earlier days yet.";
+    list.appendChild(none);
   }
+  for (const date of past) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "nav-item";
+    item.classList.toggle("active", date === currentDate);
+    item.title = longDate(date);
+    const label = document.createElement("span");
+    label.className = "nav-text";
+    const ago = daysAgo(date);
+    label.textContent =
+      ago === 1
+        ? "Yesterday"
+        : parseDate(date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    item.appendChild(label);
+    item.addEventListener("click", () => showDate(date));
+    list.appendChild(item);
+  }
+  $("#date-picker").value = currentDate;
+}
+
+async function showDate(date) {
+  currentDate = date || todayStr();
+  $("#date-picker").value = currentDate;
+  closeMenu();
+  await loadBoard();
+}
+
+// --- Phone menu ----------------------------------------------------------------
+
+function openMenu() {
+  document.body.classList.add("nav-open");
+  $("#scrim").hidden = false;
+  $("#menu-btn").setAttribute("aria-expanded", "true");
+}
+
+function closeMenu() {
+  if (!document.body.classList.contains("nav-open")) return;
+  document.body.classList.remove("nav-open");
+  $("#scrim").hidden = true;
+  $("#menu-btn").setAttribute("aria-expanded", "false");
 }
 
 // --- Theme (light / dark) ----------------------------------------------------
@@ -763,8 +940,10 @@ async function loadHistory() {
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const btn = $("#theme-toggle");
-  btn.textContent = theme === "dark" ? "☀️" : "🌙";
-  btn.title = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const slot = btn.querySelector(".theme-icon");
+  slot.innerHTML = "";
+  slot.appendChild(icon(theme === "dark" ? "sun" : "moon"));
+  btn.querySelector(".theme-label").textContent = theme === "dark" ? "Light mode" : "Dark mode";
 }
 
 function initTheme() {
@@ -780,19 +959,18 @@ function initTheme() {
 // --- Wiring ------------------------------------------------------------------
 
 function init() {
+  drawStaticIcons();
   $("#date-picker").value = currentDate;
   initTheme();
 
-  $("#date-picker").addEventListener("change", async (e) => {
-    currentDate = e.target.value || todayStr();
-    await loadBoard();
-  });
+  $("#date-picker").addEventListener("change", (e) => showDate(e.target.value));
+  $("#nav-today").addEventListener("click", () => showDate(todayStr()));
 
-  $("#history-select").addEventListener("change", async (e) => {
-    if (!e.target.value) return;
-    currentDate = e.target.value;
-    $("#date-picker").value = currentDate;
-    await loadBoard();
+  $("#menu-btn").addEventListener("click", openMenu);
+  $("#menu-close").addEventListener("click", closeMenu);
+  $("#scrim").addEventListener("click", closeMenu);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenu();
   });
 
   $("#search-input").addEventListener("input", (e) => {
@@ -811,6 +989,7 @@ function init() {
   $("#focus-close").addEventListener("click", () => {
     localStorage.removeItem(FOCUS_KEY);
     renderFocus();
+    renderBoard(boardCards);
   });
 
   // Enter generates cards right away; Shift+Enter inserts a newline.
