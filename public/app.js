@@ -1124,6 +1124,27 @@ function wireDragAndDrop() {
 
 let editingCardId = null;
 
+// Grow a textarea to fit its text, never below its rows and at most maxHeight;
+// past that it scrolls. Only works once the textarea is visible.
+function fitTextarea(el, maxHeight = window.innerHeight * 0.5) {
+  el.style.height = "auto";
+  const min = el.offsetHeight;
+  const border = el.offsetHeight - el.clientHeight;
+  el.style.height = `${Math.max(min, Math.min(el.scrollHeight + border, Math.floor(maxHeight)))}px`;
+}
+
+// The editor's description only grows into the room the modal has left, so
+// Save stays in view without scrolling the modal. The modal's max height comes
+// from the window size, not its computed 86vh, which can lag behind a resize.
+function fitCardDescription() {
+  const el = $("#card-description");
+  const modal = el.closest(".modal");
+  el.style.height = "auto";
+  const maxVh = parseFloat(getComputedStyle(modal).getPropertyValue("--max-vh"));
+  const modalMax = (window.innerHeight * maxVh) / 100 - (modal.offsetHeight - modal.clientHeight);
+  fitTextarea(el, el.offsetHeight + modalMax - modal.scrollHeight);
+}
+
 function openCardEditor(card) {
   editingCardId = card ? card.id : null;
   $("#card-modal-title").textContent = card ? "Edit card" : "New card";
@@ -1137,6 +1158,7 @@ function openCardEditor(card) {
   $("#card-priority").value = card ? card.priority : "medium";
   $("#card-modal").dataset.status = card ? card.status : $("#card-modal").dataset.status || "todo";
   $("#card-modal").hidden = false;
+  fitCardDescription();
   $("#card-title").focus();
 }
 
@@ -1310,6 +1332,7 @@ function openPreview(cards, { clearPlan = false } = {}) {
   cards.forEach((card) => list.appendChild(renderPreviewItem(card)));
   $("#preview-modal").dataset.clearPlan = clearPlan ? "1" : "";
   $("#preview-modal").hidden = false;
+  list.querySelectorAll("textarea").forEach((el) => fitTextarea(el));
 }
 
 function renderPreviewItem(card) {
@@ -1327,6 +1350,7 @@ function renderPreviewItem(card) {
   descInput.className = "field";
   descInput.value = card.description;
   descInput.dataset.field = "description";
+  descInput.addEventListener("input", () => fitTextarea(descInput));
 
   const footer = document.createElement("div");
   footer.className = "preview-item-footer";
@@ -1869,6 +1893,10 @@ function init() {
     });
   });
 
+  $("#card-description").addEventListener("input", fitCardDescription);
+  window.addEventListener("resize", () => {
+    if (!$("#card-modal").hidden) fitCardDescription();
+  });
   $("#card-save").addEventListener("click", saveCardFromEditor);
   $("#card-cancel").addEventListener("click", () => ($("#card-modal").hidden = true));
   $("#preview-confirm").addEventListener("click", confirmPreview);
